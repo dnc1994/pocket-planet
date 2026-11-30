@@ -1,0 +1,2363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket Planet Isometric</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Karla:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: one floating island in the middle; quiet star-atlas annotations pinned to the edges. One visual world, so one theme. */
+  --sky-day-0:#6a60b8; --sky-day-1:#40367f; --sky-day-2:#262057;
+  --sky-night-0:#2b2163; --sky-night-1:#151038; --sky-night-2:#0b0820;
+  --ink:#f4ecdc;
+  --ink-dim:rgba(244,236,220,.7);
+  --line:rgba(244,236,220,.26);
+  --gold:#ffd98a;
+  --coral:#f29b8a;
+  --mint:#a9dcc6;
+  --glass:rgba(22,16,56,.66);
+  --display:"Instrument Serif","Iowan Old Style",Georgia,serif;
+  --body:"Karla","Avenir Next","Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:radial-gradient(120% 95% at 50% 42%,var(--sky-day-0) 0%,var(--sky-day-1) 48%,var(--sky-day-2) 100%) var(--sky-day-2);
+  color:var(--ink);font:400 15px/1.45 var(--body);overflow:hidden;
+  -webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;
+}
+[hidden]{display:none!important}
+#night{position:fixed;inset:0;opacity:0;pointer-events:none;
+  background:radial-gradient(120% 95% at 50% 42%,var(--sky-night-0) 0%,var(--sky-night-1) 48%,var(--sky-night-2) 100%)}
+#stars{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:.3}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 45%,rgba(255,224,150,.75),rgba(255,224,150,0) 62%)}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#view.grabbing{cursor:grabbing}
+#view.point{cursor:pointer}
+#view:focus-visible{box-shadow:inset 0 0 0 2px var(--gold)}
+.comet{position:fixed;left:0;top:0;width:240px;height:3px;border-radius:3px;pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,217,138,0),#fff3cf);box-shadow:0 0 14px 2px rgba(255,217,138,.7)}
+
+.label{font:700 .72rem/1.2 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim)}
+
+#top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;
+  padding:20px clamp(16px,3vw,32px);pointer-events:none}
+#top > *{pointer-events:auto}
+.brand h1{font:400 clamp(1.7rem,3.2vw,2.3rem)/1 var(--display);margin:0;letter-spacing:.005em}
+.brand h1 em{color:var(--gold)}
+.brand p{margin:.55em 0 0;max-width:30ch;color:var(--ink-dim);font-size:.9rem;text-wrap:balance;min-height:2.6em}
+.tally{display:flex;align-items:center;gap:10px}
+.dust{display:flex;align-items:baseline;gap:.45em;padding-right:14px;border-right:1px solid var(--line)}
+.dust svg{width:18px;height:18px;align-self:center;fill:var(--gold);filter:drop-shadow(0 0 6px rgba(255,217,138,.7))}
+.dust b{font:400 2.1rem/1 var(--display);font-variant-numeric:tabular-nums;min-width:1.6ch;text-align:right}
+.dust.bump b{animation:bump .3s ease-out}
+@keyframes bump{40%{transform:scale(1.18);color:var(--gold)}}
+.icon{appearance:none;background:var(--glass);border:1px solid var(--line);border-radius:50%;width:38px;height:38px;color:var(--ink);
+  display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.icon:hover{border-color:rgba(244,236,220,.6)}
+#bSound[aria-pressed="false"],#bMusic[aria-pressed="false"]{color:var(--ink-dim)}
+#bMusic[aria-pressed="true"] .mute{display:none}
+#bSound[aria-pressed="false"] .wave{display:none}
+#bSound[aria-pressed="true"] .mute{display:none}
+#viewctl{position:fixed;right:clamp(16px,3vw,32px);bottom:22px;display:flex;gap:8px}
+
+.btn{appearance:none;font:700 .74rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
+  background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:.95em 1.25em;cursor:pointer;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:inline-flex;align-items:center;gap:.7em;white-space:nowrap;
+  transition:border-color .15s,background .15s,transform .15s}
+.btn:hover{border-color:rgba(244,236,220,.6)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn .n{font:400 1.05rem/1 var(--display);letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums;color:var(--gold)}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#2a1f52}
+.btn.primary .n{color:#2a1f52;display:inline-flex;align-items:center;gap:.25em}
+.btn.primary .n svg{width:11px;height:11px;fill:currentColor}
+.btn.primary.short{background:var(--glass);color:var(--ink-dim);border-color:var(--line)}
+.btn.primary.short .n{color:var(--ink-dim)}
+.btn.nudge{animation:nudge .32s}
+@keyframes nudge{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.btn.small{padding:.75em 1em}
+.btn:focus-visible,.icon:focus-visible,.x:focus-visible,.card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+#dock{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:12px;
+  padding:0 16px 22px;pointer-events:none}
+#dock > *{pointer-events:auto}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#selbar{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:10px 12px;padding:12px 14px 12px 20px;
+  background:rgba(22,16,56,.78);border:1px solid var(--line);border-radius:24px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);max-width:min(100%,720px)}
+.sel-name{display:flex;flex-direction:column;gap:5px;margin-right:6px;min-width:0}
+.sel-name em{font:italic 400 1.35rem/1 var(--display)}
+#selPower{flex-basis:100%;margin:0;font-size:.9rem;color:var(--ink);max-width:62ch;text-wrap:balance;text-align:center;
+  padding-top:8px;border-top:1px solid var(--line)}
+#selScene{flex-basis:100%;margin:0;font-size:.88rem;color:var(--mint);max-width:62ch;text-wrap:balance;text-align:center}
+#aimbar{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:10px 14px;padding:12px 14px 12px 20px;
+  background:rgba(22,16,56,.82);border:1px solid var(--gold);border-radius:24px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);max-width:min(100%,900px)}
+.aim-text{display:flex;flex-direction:column;gap:7px;min-width:0}
+.aim-note{color:var(--ink-dim);font-size:.9rem}
+.chip{display:inline-flex;align-items:center;gap:.4em;font:400 1.12rem/1 var(--display);margin-right:.9em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chip.dim{color:var(--ink-dim);margin-right:0}
+.btn.aiming{background:var(--glass);color:var(--ink);border-color:var(--gold)}
+.btn.aiming .n{color:var(--gold)}
+#reveal.scene{border-color:var(--mint)}
+#reveal.scene .label{color:var(--mint)}
+.tabs{display:flex;gap:8px;margin-top:4px}
+.tabs .btn[aria-selected="true"]{background:var(--ink);color:#2a1f52;border-color:var(--ink)}
+.tabs .btn[aria-selected="true"] .n{color:#2a1f52}
+.scene{padding:14px 0;border-bottom:1px solid rgba(244,236,220,.1)}
+.scene-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.scene-top em{font:italic 400 1.3rem/1.1 var(--display)}
+.scene.unk .scene-top em{color:var(--ink-dim)}
+.scene.alive .scene-top .label{color:var(--mint)}
+.scene p{margin:6px 0 10px;color:var(--ink-dim);font-size:.92rem;max-width:40ch}
+.scene:not(.unk) p{color:var(--ink)}
+.scene-has{display:flex;gap:8px}
+.scene-has img,.scene-has .q{width:44px;height:44px;border-radius:10px;background:rgba(255,255,255,.05);display:grid;place-items:center}
+.scene-has .q{border:1px dashed var(--line);font:400 1.1rem var(--display);color:var(--ink-dim)}
+#reveal:not([hidden]) ~ #dock #selPower{display:none}
+#selbar.r3{border-color:rgba(242,155,138,.7)}
+#selbar.r4{border-color:rgba(255,217,138,.8)}
+
+#toasts{position:fixed;top:92px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;
+  pointer-events:none;width:min(92vw,460px)}
+.toast{background:rgba(22,16,56,.82);border:1px solid var(--line);border-radius:16px;padding:10px 18px;text-align:center;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:tin .35s ease-out both}
+.toast.out{animation:tout .4s ease-in both}
+.toast em{font:italic 400 1.3rem/1.1 var(--display);display:block}
+.toast .label{display:block;margin-bottom:5px}
+.toast.gold .label{color:var(--gold)}
+.toast.r2 .label{color:var(--mint)}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+@keyframes tout{to{opacity:0;transform:translateY(-8px)}}
+
+#reveal{position:fixed;top:88px;left:50%;transform:translateX(-50%);width:min(92vw,470px);text-align:center;cursor:pointer;z-index:6;
+  background:rgba(22,16,56,.9);border:1px solid var(--coral);border-radius:22px;padding:18px 24px 20px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:rin .5s cubic-bezier(.2,1.3,.4,1) both}
+#reveal.r4{border-color:var(--gold);box-shadow:0 0 0 1px rgba(255,217,138,.35),0 0 60px rgba(255,217,138,.28)}
+#reveal .label{color:var(--coral)}
+#reveal.r4 .label{color:var(--gold)}
+#reveal em{font:italic 400 2.2rem/1.05 var(--display);display:block;margin:8px 0 10px}
+#reveal p{margin:0;color:var(--ink);text-wrap:balance}
+#reveal small{display:block;margin-top:10px;color:var(--ink-dim)}
+@keyframes rin{from{opacity:0;transform:translateX(-50%) scale(.86)}}
+
+.fly{position:fixed;left:0;top:0;width:14px;height:14px;margin:-7px 0 0 -7px;pointer-events:none;z-index:5}
+.fly svg{width:100%;height:100%;fill:var(--gold);filter:drop-shadow(0 0 5px rgba(255,217,138,.9))}
+
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:rgba(17,13,44,.92);border-left:1px solid var(--line);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;flex-direction:column;z-index:10;
+  animation:pin .28s ease-out both;user-select:text;-webkit-user-select:text}
+@keyframes pin{from{opacity:0;transform:translateX(24px)}}
+.p-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:22px 22px 14px}
+.p-head h2{font:400 2rem/1 var(--display);margin:0}
+.p-head p{margin:.5em 0 0;color:var(--ink-dim);font-size:.9rem;max-width:30ch}
+.x{appearance:none;background:none;border:1px solid var(--line);color:var(--ink);border-radius:50%;width:36px;height:36px;
+  font:400 1.2rem/1 var(--body);cursor:pointer;flex:none}
+.p-body{overflow-y:auto;padding:0 22px 26px;flex:1}
+.set{margin-top:22px}
+.set-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.set-head h3{font:400 1.35rem/1 var(--display);margin:0}
+.set-head small{display:block;color:var(--ink-dim);font-size:.82rem;margin-top:4px}
+.set.done .set-head .label{color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.card{appearance:none;background:rgba(255,255,255,.04);border:1px solid rgba(244,236,220,.1);border-radius:12px;padding:6px 4px 8px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink);font:inherit;text-align:center;min-height:98px}
+.card img{width:56px;height:56px;display:block}
+.card .q{width:56px;height:56px;display:grid;place-items:center;font:400 1.3rem var(--display);color:var(--ink-dim)}
+.card span{font:italic 400 .92rem/1.05 var(--display);overflow-wrap:anywhere}
+.card.unk{border-style:dashed;background:none;justify-content:center}
+.card.unk span{color:var(--ink-dim)}
+.card i{font:700 .6rem/1 var(--body);font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim)}
+.card.r2 i{color:var(--mint)}
+.card.r3{border-color:rgba(242,155,138,.55)} .card.r3 i{color:var(--coral)}
+.card.r4{border-color:rgba(255,217,138,.7)} .card.r4 i{color:var(--gold)}
+.powers{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.powers li{font-size:.86rem;color:var(--ink-dim);padding-left:12px;border-left:2px solid var(--coral)}
+.powers li.r4{border-color:var(--gold)}
+.powers b{font:italic 400 1.02rem var(--display);color:var(--ink);margin-right:.35em}
+.entry{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid rgba(244,236,220,.09)}
+.entry img{width:52px;height:52px;display:block}
+.entry em{font:italic 400 1.2rem/1.1 var(--display);display:block}
+.entry .label{display:block;margin-top:6px;font-size:.66rem}
+.empty{color:var(--ink-dim);margin-top:22px;max-width:32ch}
+.p-foot{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);color:var(--ink-dim);font-size:.88rem}
+.p-foot .label{display:block;margin-bottom:10px}
+.p-foot .row{justify-content:flex-start}
+.odds{margin-top:14px;font-size:.84rem;color:var(--ink-dim);font-variant-numeric:tabular-nums}
+
+#fatal{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px}
+#fatal p{max-width:36ch;color:var(--ink-dim)}
+#fatal h2{font:400 2rem var(--display);margin:0 0 .4em}
+
+@media (max-width:640px){
+  #top{padding:14px 16px}
+  .brand p{font-size:.84rem;max-width:22ch}
+  .dust b{font-size:1.7rem}
+  .dust .label{display:none}
+  #toasts,#reveal{top:104px}
+  #dock{padding-bottom:14px}
+  #selbar{padding:12px 14px}
+  .sel-name,.aim-text{flex-basis:100%;align-items:center;margin:0;text-align:center}
+  .tally{gap:8px}
+  .dust{padding-right:8px}
+  .btn{padding:.9em 1.05em;font-size:.7rem}
+  #viewctl{bottom:auto;top:66px;right:16px}
+  #panel{top:auto;left:0;width:100%;height:68%;border-left:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0}
+  @keyframes pin{from{opacity:0;transform:translateY(24px)}}
+}
+@media (prefers-reduced-motion:reduce){
+  .toast,.toast.out,#panel,#reveal,.dust.bump b,.btn.nudge{animation:none}
+}
+</style>
+</head>
+<body>
+<div id="night"></div>
+<canvas id="stars" aria-hidden="true"></canvas>
+<canvas id="view" tabindex="0" aria-label="Your floating island. Drag to look around, scroll to zoom."></canvas>
+<div id="flash"></div>
+
+<header id="top">
+  <div class="brand">
+    <h1>Pocket <em>Planet</em></h1>
+    <p id="hint">Drag the ground to look around.</p>
+  </div>
+  <div class="tally">
+    <div class="dust" id="dust" title="Stardust">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z"/></svg>
+      <b id="dustN">0</b><span class="label">stardust</span>
+    </div>
+    <button class="icon" id="bMusic" aria-pressed="true" aria-label="Music" title="Music played by the island">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path class="mute" d="M4 4l16 16"/></svg>
+    </button>
+    <button class="icon" id="bSound" aria-pressed="true" aria-label="Sound" title="Sound">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path class="wave" d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
+  </div>
+</header>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="reveal" hidden role="status"></div>
+
+<div id="viewctl">
+  <button class="icon" id="bRotL" aria-label="Turn the view left" title="Turn the view left (Q)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 1 2.2 5.1"/><path d="M5 7v5h5"/></svg></button>
+  <button class="icon" id="bRotR" aria-label="Turn the view right" title="Turn the view right (E)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 0-2.2 5.1"/><path d="M19 7v5h-5"/></svg></button>
+</div>
+
+<div id="dock">
+  <div id="selbar" hidden>
+    <div class="sel-name"><em id="selName"></em><span class="label" id="selMeta"></span></div>
+    <button class="btn small primary" id="bAct" hidden></button>
+    <button class="btn small" id="bTurn">Turn</button>
+    <button class="btn small" id="bStore">Store</button>
+    <button class="btn small" id="bSell">Sell <span class="n" id="selVal"></span></button>
+    <p id="selPower" hidden></p>
+    <p id="selScene" hidden></p>
+  </div>
+  <div id="aimbar" hidden>
+    <div class="aim-text"><span class="label" id="aimLabel"></span><div id="aimOdds"></div></div>
+    <button class="btn small primary" id="bLand">Land it here <span class="n"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z"/></svg><span id="landN">10</span></span></button>
+    <button class="btn small" id="bAimCancel">Cancel</button>
+  </div>
+  <div class="row">
+    <button class="btn primary" id="bCall">Call a capsule <span class="n"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z"/></svg><span id="costN">10</span></span></button>
+    <button class="btn" id="bSatchel">Satchel <span class="n" id="satN">0</span></button>
+    <button class="btn" id="bAlmanac">Almanac <span class="n" id="almN">0/104</span></button>
+  </div>
+</div>
+
+<aside id="panel" hidden aria-labelledby="pTitle">
+  <div class="p-head">
+    <div><h2 id="pTitle"></h2><p id="pNote"></p></div>
+    <button class="x" id="bClose" aria-label="Close">&times;</button>
+  </div>
+  <div class="p-body" id="pBody"></div>
+</aside>
+
+<div id="fatal" hidden><div><h2>The island could not load</h2><p>This game needs WebGL, and the browser did not provide it. Try a recent version of Chrome, Safari, Firefox or Edge with hardware acceleration turned on.</p></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+if (!window.THREE) { $('#fatal').hidden = false; return; }
+const T = THREE, V3 = T.Vector3, P = Math.PI, TAU = P * 2;
+const canvas = $('#view');
+let renderer;
+try { renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }); }
+catch (e) { $('#fatal').hidden = false; return; }
+
+/* ============ constants and small helpers ============ */
+const N = 18, H = N / 2, DAYLEN = 300, SAVE_KEY = 'pocket-planet-iso-v1';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rand = Math.random, rr = (a, b) => a + rand() * (b - a), pickOne = a => a[Math.floor(rand() * a.length)];
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+const eOutBack = x => 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2);
+const eOutCubic = x => 1 - Math.pow(1 - x, 3);
+const col = hex => new T.Color(hex).convertSRGBToLinear();
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const cw = c => c - H + 0.5;                 // cell index -> world coordinate of its centre
+const cellAt = w => Math.floor(w + H);       // world coordinate -> cell index
+const ix = (x, z) => x * N + z;
+const inB = (x, z) => x >= 0 && z >= 0 && x < N && z < N;
+const DIR4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+const C = { trunk:'#8b6b5c', leaf:'#5fb590', leaf2:'#7ac8a2', pine:'#4a9a8a', pink:'#f5b3c8', pink2:'#f9cbd8',
+  wood:'#ab8568', wood2:'#d9b896', dark:'#4a3d6b', ink:'#3a2d5c', stone:'#b3a9cf', stone2:'#9a90bb', stone3:'#d6cdee',
+  cream:'#fff3df', coral:'#f08f80', gold:'#ffd27a', yellow:'#f7c955', peach:'#f4a97f', lilac:'#c4b2ee', green:'#6cc59a',
+  brass:'#d8a65e', white:'#ffffff', mint:'#a9e6cf', blue:'#7fb6ee', red:'#ea6f6f', sand:'#f6dcbc' };
+
+/* ============ renderer, scene, lights ============ */
+renderer.outputEncoding = T.sRGBEncoding;
+renderer.setClearColor(0x000000, 0);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+const scene = new T.Scene();
+const world = new T.Group(); scene.add(world);
+const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 220);
+const hemi = new T.HemisphereLight(col('#d2d0ff'), col('#5f4f92'), 0.55); scene.add(hemi);
+const sun = new T.DirectionalLight(col('#fff1d8'), 1.0); scene.add(sun); scene.add(sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -13.5, right: 13.5, top: 13.5, bottom: -13.5, near: 1, far: 70 });
+sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
+const DAYCOL = col('#fff1d8'), DUSKCOL = col('#ffb089'), NIGHTCOL = col('#8fa4ff');
+
+function dotTexture(stops) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  stops.forEach(([o, a]) => gr.addColorStop(o, `rgba(255,255,255,${a})`));
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return new T.CanvasTexture(c);
+}
+const glowTex = dotTexture([[0, 1], [0.25, 0.55], [0.6, 0.13], [1, 0]]);
+
+/* ============ mesh helpers ============ */
+const geoCache = {}, matCache = {};
+const G = (key, make) => geoCache[key] || (geoCache[key] = make());
+const ico = (r, d = 0) => G(`i${r}_${d}`, () => new T.IcosahedronGeometry(r, d));
+const cyl = (rt, rb, h, s = 6) => G(`c${rt}_${rb}_${h}_${s}`, () => new T.CylinderGeometry(rt, rb, h, s));
+const cone = (r, h, s = 6) => G(`k${r}_${h}_${s}`, () => new T.ConeGeometry(r, h, s));
+const box = (w, h, d) => G(`b${w}_${h}_${d}`, () => new T.BoxGeometry(w, h, d));
+const torus = (r, t, rs, ts, arc) => G(`t${r}_${t}_${rs}_${ts}_${arc || 0}`, () => new T.TorusGeometry(r, t, rs, ts, arc || TAU));
+const dome = (r, s = 10) => G(`d${r}_${s}`, () => new T.SphereGeometry(r, s, 5, 0, TAU, 0, P / 2));
+const M = hex => matCache[hex] || (matCache[hex] = new T.MeshStandardMaterial({ color: col(hex), flatShading: true, roughness: 0.9, metalness: 0 }));
+const basicM = hex => matCache['b' + hex] || (matCache['b' + hex] = new T.MeshBasicMaterial({ color: col(hex) }));
+const tM = (hex, op) => matCache['t' + hex + op] || (matCache['t' + hex + op] = new T.MeshStandardMaterial({ color: col(hex), transparent: true, opacity: op, roughness: 0.4, flatShading: true, depthWrite: false }));
+const glowM = (base, emis) => new T.MeshStandardMaterial({ color: col(base), emissive: col(emis), emissiveIntensity: 0, flatShading: true, roughness: 0.7 });
+const addM = (hex, op) => new T.MeshBasicMaterial({ color: col(hex), transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
+function add(g, geo, mat, p, r, s) {
+  const m = new T.Mesh(geo, mat);
+  if (p) m.position.set(p[0], p[1], p[2]);
+  if (r) m.rotation.set(r[0], r[1], r[2]);
+  if (s != null) { if (typeof s === 'number') m.scale.setScalar(s); else m.scale.set(s[0], s[1], s[2]); }
+  m.castShadow = m.receiveShadow = !mat.transparent; g.add(m); return m;
+}
+function grp(g, x, y, z) { const n = new T.Group(); n.position.set(x || 0, y || 0, z || 0); g.add(n); return n; }
+function glow(g, hex, size, x, y, z) {
+  const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: col(hex), blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }));
+  s.scale.setScalar(size); s.position.set(x, y, z); g.add(s); return s;
+}
+const poolGeo = new T.CircleGeometry(1, 24);
+function pool(g, hex, size) {
+  const m = new T.Mesh(poolGeo, new T.MeshBasicMaterial({ map: glowTex, color: col(hex), blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }));
+  m.rotation.x = -P / 2; m.position.y = 0.03; m.scale.setScalar(size); g.add(m); return m;
+}
+// a few puffs that rise and fade on a loop; returns its per-frame function
+function puffs(g, x, y, z, n, hex, rise, size) {
+  const ms = []; for (let i = 0; i < n; i++) ms.push(add(g, ico(size || 0.05, 1), tM(hex || '#ffffff', 0.55), [x, y, z]));
+  return t => ms.forEach((m, i) => { const k = (t * 0.35 + i / n) % 1; m.position.set(x + Math.sin(k * 5 + i * 2) * 0.05, y + k * (rise || 0.4), z + Math.cos(k * 4 + i) * 0.03); m.scale.setScalar((0.45 + k) * (1 - k * k) + 0.001); });
+}
+function flowers(g, pts, petals, heart, tall) {
+  pts.forEach(([x, z, h], i) => {
+    add(g, cyl(0.012, 0.016, h, 4), M(C.green), [x, h / 2, z]);
+    add(g, ico(0.06), M(petals[i % petals.length]), [x, h + 0.01, z], null, tall ? [0.75, 1.25, 0.75] : [1, 0.45, 1]);
+    if (heart) add(g, ico(0.025), M(heart), [x, h + 0.035, z]);
+  });
+}
+const PATCH = [[0, 0, 0.22], [0.25, 0.13, 0.15], [-0.21, 0.19, 0.18], [0.13, -0.25, 0.24], [-0.25, -0.15, 0.14], [0.02, 0.3, 0.12]];
+function star5(g, mat, r) {
+  add(g, ico(r, 1), mat);
+  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + P / 2; add(g, cone(r * 0.75, r * 2, 4), mat, [Math.cos(a) * r * 1.5, Math.sin(a) * r * 1.5, 0], [0, 0, a - P / 2], [1, 1, 0.6]); }
+}
+function buildWhale(g) {
+  const b = M('#86a9ee'), u = M('#eef2ff');
+  add(g, ico(0.5, 2), b, null, null, [1.9, 0.9, 1]);
+  add(g, ico(0.46, 2), u, [0.06, -0.13, 0], null, [1.75, 0.72, 0.9]);
+  add(g, cone(0.3, 0.95, 7), b, [-1.15, 0.05, 0], [0, 0, P / 2], [1, 1, 0.8]);
+  const tail = grp(g, -1.6, 0.08, 0);
+  add(tail, cone(0.17, 0.5, 4), b, [-0.06, 0, 0.2], [P / 2, 0, 0.5], [1, 1, 0.3]);
+  add(tail, cone(0.17, 0.5, 4), b, [-0.06, 0, -0.2], [-P / 2, 0, 0.5], [1, 1, 0.3]);
+  add(g, cone(0.12, 0.45, 4), b, [0.3, -0.3, 0.45], [1.9, 0, 0], [1, 1, 0.3]);
+  add(g, cone(0.12, 0.45, 4), b, [0.3, -0.3, -0.45], [-1.9, 0, 0], [1, 1, 0.3]);
+  add(g, ico(0.035), M(C.ink), [0.72, 0.06, 0.34]); add(g, ico(0.035), M(C.ink), [0.72, 0.06, -0.34]);
+  return tail;
+}
+let S = null;   // saved game state, filled in at boot
+/* ============ the catalogue: 8 sets of 13 ============ */
+const RAR = { 1: { name: 'Common', w: 70, sell: 3, val: 1 }, 2: { name: 'Uncommon', w: 22, sell: 7, val: 2 }, 3: { name: 'Rare', w: 6.5, sell: 25, val: 4 }, 4: { name: 'Legendary', w: 1.5, sell: 80, val: 8 } };
+const SETS = [
+  { id: 'meadow', name: 'Meadow', note: 'Things that grow', c: '#8fd6a8' },
+  { id: 'camp', name: 'Camp', note: 'Somewhere to sit a while', c: '#f4a97f' },
+  { id: 'night', name: 'Night garden', note: 'Asleep by day, awake in the dark', c: '#b9a2f2' },
+  { id: 'shore', name: 'Shore', note: 'Water and what floats on it', c: '#6cc4d6' },
+  { id: 'wayfarer', name: 'Wayfarer', note: 'For finding the way', c: '#e9e1f7' },
+  { id: 'stone', name: 'Stone garden', note: 'Raked, stacked and still', c: '#e6d2a4' },
+  { id: 'stargazer', name: 'Stargazer', note: 'Fallen from the sky, or pointed at it', c: '#7f8ff0' },
+  { id: 'fair', name: 'Fairground', note: 'Bright, loud and a little silly', c: '#f590a6' }
+];
+const SET_REWARD = 80;
+let nightG = 0;   // how far into night the whole island is, 0 to 1
+
+const ITEMS = [
+/* ---------- Meadow ---------- */
+{ id: 'grass', name: 'Grass tile', set: 'meadow', rar: 1, ground: 1, top: '#a9dfb6', top2: '#9fd8ad',
+  deco(g, rnd) { for (let i = 0; i < 3; i++) if (rnd() < 0.7) add(g, cone(0.035, 0.1, 4), M('#86c79a'), [rnd() * 0.7 - 0.35, 0.05, rnd() * 0.7 - 0.35]).castShadow = false; } },
+{ id: 'clover', name: 'Clover tile', set: 'meadow', rar: 1, ground: 1, top: '#8fd0a0', top2: '#87c998',
+  deco(g, rnd) { for (let i = 0; i < 6; i++) add(g, ico(0.05), M(i % 2 ? '#ffffff' : '#74ba8a'), [rnd() * 0.76 - 0.38, 0.01, rnd() * 0.76 - 0.38], null, [1, 0.3, 1]).castShadow = false; } },
+{ id: 'roundTree', name: 'Round tree', set: 'meadow', rar: 1, sz: 1.1, build(g) {
+    add(g, cyl(0.07, 0.1, 0.5), M(C.trunk), [0, 0.25, 0]);
+    add(g, ico(0.36, 1), M(C.leaf), [0, 0.74, 0]); add(g, ico(0.24, 1), M(C.leaf2), [0.22, 0.58, 0.1]); add(g, ico(0.22, 1), M(C.leaf2), [-0.2, 0.6, -0.08]);
+} },
+{ id: 'bush', name: 'Berry bush', set: 'meadow', rar: 1, sz: 0.5, build(g) {
+    add(g, ico(0.26, 1), M(C.leaf2), [0, 0.18, 0], null, [1.2, 0.8, 1.1]); add(g, ico(0.17, 1), M(C.leaf), [0.22, 0.13, 0.1]);
+    [[0.1, 0.36, 0.12], [-0.16, 0.3, 0.14], [0.02, 0.28, 0.27], [-0.05, 0.38, -0.08], [0.29, 0.24, 0.16], [0.2, 0.3, -0.12], [-0.25, 0.24, -0.06]].forEach(p => add(g, ico(0.04), M('#e8697c'), p));
+} },
+{ id: 'daisies', name: 'Daisy patch', set: 'meadow', rar: 1, sz: 0.35, build(g) { flowers(g, PATCH, ['#ffffff'], C.yellow); } },
+{ id: 'tulips', name: 'Tulip patch', set: 'meadow', rar: 1, sz: 0.4, build(g) { flowers(g, PATCH.slice(0, 5), ['#ef6f7f', '#f7a1b0', '#ffd27a'], null, true); } },
+{ id: 'hedge', name: 'Hedge', set: 'meadow', rar: 1, sz: 0.6, build(g) {
+    add(g, box(0.92, 0.42, 0.4), M(C.leaf), [0, 0.21, 0]);
+    [-0.33, -0.11, 0.11, 0.33].forEach((x, i) => add(g, ico(0.15, 1), M(i % 2 ? C.leaf2 : C.leaf), [x, 0.43, 0], null, [1, 0.7, 1.2]));
+} },
+{ id: 'birch', name: 'Birch', set: 'meadow', rar: 2, sz: 1.25, build(g) {
+    add(g, cyl(0.05, 0.065, 0.78), M('#f3efe6'), [0, 0.39, 0]);
+    [0.2, 0.42, 0.6].forEach(y => add(g, cyl(0.062, 0.064, 0.022), M(C.ink), [0, y, 0]));
+    add(g, ico(0.27, 1), M('#d5e389'), [0, 0.98, 0], null, [1, 1.15, 1]); add(g, ico(0.2, 1), M('#c2da78'), [0.17, 0.8, 0.08]); add(g, ico(0.18, 1), M('#c2da78'), [-0.15, 0.84, -0.06]);
+} },
+{ id: 'sunflowers', name: 'Sunflower patch', set: 'meadow', rar: 2, sz: 0.85, build(g) {
+    const heads = [];
+    [[0, 0, 0.62], [0.2, 0.08, 0.48], [-0.17, -0.06, 0.52]].forEach(([x, z, h], i) => {
+      add(g, cyl(0.016, 0.022, h, 5), M(C.green), [x, h / 2, z]);
+      add(g, ico(0.05), M(C.green), [x + 0.05, h * 0.45, z], null, [1.4, 0.4, 0.8]);
+      const hd = grp(g, x, h, z); hd.rotation.y = i * 0.5 - 0.5; const tilt = grp(hd); heads.push(tilt);
+      add(tilt, cyl(0.11, 0.11, 0.025, 9), M(C.yellow), [0, 0, 0.02], [P / 2, 0, 0]);
+      add(tilt, cyl(0.05, 0.05, 0.04, 7), M('#8a5a44'), [0, 0, 0.03], [P / 2, 0, 0]);
+    });
+    return night => heads.forEach(h => { h.rotation.x = -0.55 + night * 1.3; });
+} },
+{ id: 'beehive', name: 'Beehive', set: 'meadow', rar: 2, sz: 0.65, build(g) {
+    add(g, cyl(0.17, 0.2, 0.22, 8), M(C.wood), [0, 0.11, 0]);
+    add(g, cyl(0.15, 0.17, 0.1, 8), M('#f2c55c'), [0, 0.27, 0]); add(g, cyl(0.13, 0.15, 0.09, 8), M('#eab94a'), [0, 0.365, 0]); add(g, cyl(0.09, 0.13, 0.08, 8), M('#f2c55c'), [0, 0.45, 0]); add(g, ico(0.07), M('#eab94a'), [0, 0.5, 0]);
+    add(g, ico(0.035), M(C.ink), [0, 0.3, 0.16]);
+    const bees = []; for (let i = 0; i < 4; i++) bees.push(add(g, ico(0.022), M('#ffd84a'), [0, 0.4, 0]));
+    return (night, t, dt, e) => bees.forEach((b, i) => { const a = t * (1.6 + i * 0.3) + i * 1.7 + e.ph, r = 0.22 + 0.08 * Math.sin(t * 0.9 + i); b.position.set(Math.cos(a) * r, 0.4 + 0.12 * Math.sin(t * 2.1 + i * 2), Math.sin(a) * r); b.scale.setScalar(1.001 - night); });
+} },
+{ id: 'blossom', name: 'Blossom tree', set: 'meadow', rar: 3, sz: 1.25,
+  power: 'Travelers who stop here leave two stardust instead of one.', build(g) {
+    add(g, cyl(0.07, 0.11, 0.46), M('#7d5c68'), [0, 0.23, 0]); add(g, cyl(0.04, 0.06, 0.36), M('#7d5c68'), [0.13, 0.55, 0], [0, 0, -0.6]);
+    const can = grp(g);
+    add(can, ico(0.38, 1), M(C.pink), [0, 0.82, 0]); add(can, ico(0.26, 1), M(C.pink2), [0.32, 0.72, 0.05]); add(can, ico(0.24, 1), M(C.pink2), [-0.24, 0.68, 0.1]); add(can, ico(0.2, 1), M(C.pink), [0.05, 1.0, -0.12]);
+    [[0.36, 0.2], [-0.3, 0.3], [0.1, -0.4], [-0.42, -0.1], [0.44, -0.2], [0.02, 0.44]].forEach(([x, z]) => add(g, cyl(0.035, 0.035, 0.008, 5), M(C.pink2), [x, 0.01, z]));
+    const petals = []; for (let i = 0; i < 10; i++) petals.push(add(g, cyl(0.03, 0.03, 0.006, 5), basicM('#ffd9e6'), [0, 0, 0]));
+    const s = glow(g, '#ffc4dc', 2, 0, 0.8, 0);
+    return (night, t, dt, e) => {
+      can.rotation.z = Math.sin(t * 0.8 + e.ph) * 0.025;
+      petals.forEach((p, i) => { const k = (t * 0.16 + i * 0.137) % 1, a = i * 2.4; p.position.set(Math.cos(a) * 0.32 + Math.sin(k * 7 + i) * 0.1, 0.95 - k * 0.93, Math.sin(a) * 0.32 + Math.cos(k * 5 + i) * 0.1); p.rotation.set(k * 9 + i, 0, k * 7); p.scale.setScalar(Math.min(1, (1 - k) * 6)); });
+      s.material.opacity = 0.18 + 0.06 * Math.sin(t * 1.2);
+    };
+} },
+{ id: 'greatOak', name: 'Great oak', set: 'meadow', rar: 3, sz: 1.55,
+  power: 'Room for one more traveler at a time.', build(g) {
+    add(g, cyl(0.12, 0.19, 0.64, 7), M(C.trunk), [0, 0.32, 0]);
+    [0, 2.1, 4.2].forEach(a => add(g, cone(0.08, 0.3, 4), M(C.trunk), [Math.cos(a) * 0.19, 0.07, Math.sin(a) * 0.19], [Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1]));
+    add(g, cyl(0.03, 0.045, 0.42, 5), M(C.trunk), [0.2, 0.7, 0.06], [0, 0, -1.2]);
+    const can = grp(g);
+    [[0, 1.1, 0, 0.44, '#4fa582'], [0.34, 0.92, 0.1, 0.3, '#62b690'], [-0.32, 0.94, -0.06, 0.3, '#62b690'], [0.05, 0.9, -0.32, 0.28, '#4fa582'], [-0.05, 0.88, 0.33, 0.27, '#73c39c']].forEach(([x, y, z, r, c]) => add(can, ico(r, 1), M(c), [x, y, z]));
+    const sw = grp(g, 0.34, 0.74, 0.06);
+    add(sw, cyl(0.006, 0.006, 0.42, 4), M(C.cream), [0, -0.21, 0.07]); add(sw, cyl(0.006, 0.006, 0.42, 4), M(C.cream), [0, -0.21, -0.07]); add(sw, box(0.08, 0.02, 0.2), M(C.coral), [0, -0.42, 0]);
+    return (night, t, dt, e) => { sw.rotation.z = Math.sin(t * 1.6 + e.ph) * 0.3; can.rotation.z = Math.sin(t * 0.6 + e.ph) * 0.02; can.rotation.x = Math.cos(t * 0.5 + e.ph) * 0.015; };
+} },
+{ id: 'seedmother', name: 'Seedmother', set: 'meadow', rar: 4, sz: 1.6,
+  power: 'Plants a free Meadow flower on a nearby tile every minute and a half.',
+  actLabel: e => (e.st.act > 0 ? 'Resting' : 'Scatter seeds'), actReady: e => !(e.st.act > 0),
+  act(e) { if (plantSeed(e, true)) e.st.act = 45; },
+  tick(e, dt) { if (e.st.act > 0) e.st.act -= dt; e.st.cd = (e.st.cd == null ? 40 : e.st.cd) - dt; if (e.st.cd <= 0) { e.st.cd = 90; plantSeed(e, false); } },
+  build(g) {
+    const bark = M('#ece4f6');
+    add(g, cyl(0.09, 0.16, 0.55, 7), bark, [0, 0.275, 0]);
+    [0.4, 2.5, 4.6].forEach(a => add(g, cone(0.07, 0.3, 4), bark, [Math.cos(a) * 0.16, 0.06, Math.sin(a) * 0.16], [Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1]));
+    add(g, cyl(0.05, 0.08, 0.36, 5), bark, [0.13, 0.63, 0], [0, 0, -0.55]); add(g, cyl(0.05, 0.08, 0.36, 5), bark, [-0.13, 0.63, 0.04], [0, 0, 0.6]);
+    const lm = glowM('#bff0dc', '#74f0cf'), can = grp(g);
+    [[0, 1.08, 0, 0.4], [0.33, 0.92, 0.08, 0.27], [-0.31, 0.94, -0.05, 0.27], [0.02, 0.9, 0.3, 0.24], [0, 0.92, -0.3, 0.24]].forEach(([x, y, z, r]) => add(can, ico(r, 1), lm, [x, y, z]));
+    const seeds = []; for (let i = 0; i < 8; i++) { const m = add(g, ico(0.03), basicM('#fff3b0'), [0, 1, 0]); m.castShadow = false; seeds.push(m); }
+    const s = glow(g, '#8ff5d6', 2.8, 0, 1, 0), p = pool(g, '#8ff5d6', 1.4);
+    return (night, t, dt, e) => {
+      lm.emissiveIntensity = 0.32 + night * 0.55 + 0.08 * Math.sin(t * 1.3); s.material.opacity = 0.28 + night * 0.4; p.material.opacity = 0.1 + night * 0.3; can.rotation.y = Math.sin(t * 0.4) * 0.06;
+      seeds.forEach((m, i) => { const a = t * (0.25 + i * 0.04) + i * 0.9, r = 0.5 + 0.12 * Math.sin(t * 0.6 + i); m.position.set(Math.cos(a) * r, 0.7 + 0.3 * Math.sin(t * 0.5 + i * 1.7) + (i % 2) * 0.32, Math.sin(a) * r); });
+    };
+} },
+
+/* ---------- Camp ---------- */
+{ id: 'dirt', name: 'Dirt path tile', set: 'camp', rar: 1, ground: 1, top: '#e3c9a2', top2: '#dcc198',
+  deco(g, rnd) { for (let i = 0; i < 2; i++) add(g, ico(0.04), M('#c9ad86'), [rnd() * 0.7 - 0.35, 0.008, rnd() * 0.7 - 0.35], null, [1, 0.4, 1]).castShadow = false; } },
+{ id: 'logBench', name: 'Log bench', set: 'camp', rar: 1, sz: 0.5, build(g) {
+    add(g, cyl(0.11, 0.11, 0.72, 7), M(C.wood), [0, 0.2, 0], [0, 0, P / 2]); add(g, cyl(0.075, 0.075, 0.725, 7), M(C.wood2), [0, 0.2, 0], [0, 0, P / 2]);
+    add(g, box(0.08, 0.14, 0.22), M(C.trunk), [0.22, 0.07, 0]); add(g, box(0.08, 0.14, 0.22), M(C.trunk), [-0.22, 0.07, 0]);
+} },
+{ id: 'tent', name: 'Tent', set: 'camp', rar: 1, sz: 0.65, build(g) {
+    add(g, cone(0.42, 0.5, 4), M(C.peach), [0, 0.25, 0], [0, P / 4, 0], [1, 1, 1.2]);
+    add(g, cone(0.13, 0.3, 4), M(C.dark), [0, 0.15, 0.262], [-0.62, 0, 0], [1, 1, 0.1]); add(g, ico(0.03), M(C.cream), [0, 0.52, 0]);
+} },
+{ id: 'stump', name: 'Stump stool', set: 'camp', rar: 1, sz: 0.3, build(g) {
+    add(g, cyl(0.17, 0.2, 0.22, 8), M(C.wood), [0, 0.11, 0]); add(g, cyl(0.15, 0.15, 0.02, 8), M(C.wood2), [0, 0.225, 0]);
+    add(g, cyl(0.015, 0.02, 0.07, 5), M(C.cream), [0.25, 0.035, 0.14]); add(g, ico(0.04), M(C.coral), [0.25, 0.08, 0.14], null, [1, 0.6, 1]);
+} },
+{ id: 'firewood', name: 'Firewood', set: 'camp', rar: 1, sz: 0.4, build(g) {
+    [[0.07, -0.15], [0.07, 0], [0.07, 0.15], [0.19, -0.075], [0.19, 0.075], [0.31, 0]].forEach(([y, z], i) => { add(g, cyl(0.07, 0.07, 0.5, 6), M(i % 2 ? C.wood : C.trunk), [0, y, z], [0, 0, P / 2]); add(g, cyl(0.045, 0.045, 0.505, 6), M(C.wood2), [0, y, z], [0, 0, P / 2]); });
+} },
+{ id: 'crate', name: 'Crate', set: 'camp', rar: 1, sz: 0.45, build(g) {
+    add(g, box(0.44, 0.36, 0.44), M(C.wood), [0, 0.18, 0]); add(g, box(0.46, 0.05, 0.46), M(C.trunk), [0, 0.07, 0]); add(g, box(0.46, 0.05, 0.46), M(C.trunk), [0, 0.29, 0]);
+    add(g, box(0.46, 0.04, 0.46), M(C.wood2), [0, 0.38, 0], [0, 0.14, 0]);
+} },
+{ id: 'signpost', name: 'Signpost', set: 'camp', rar: 1, sz: 0.8, build(g) {
+    add(g, cyl(0.03, 0.035, 0.75), M(C.wood), [0, 0.375, 0]);
+    add(g, box(0.34, 0.1, 0.03), M(C.coral), [0.1, 0.62, 0.02]); add(g, box(0.3, 0.09, 0.03), M(C.cream), [-0.08, 0.47, 0.02], [0, 0.4, 0]);
+} },
+{ id: 'campfire', name: 'Campfire', set: 'camp', rar: 2, night: 1, sz: 0.5, build(g) {
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; add(g, ico(0.065), M(i % 2 ? C.stone : C.stone2), [Math.cos(a) * 0.2, 0.04, Math.sin(a) * 0.2], [a, a * 2, 0]); }
+    add(g, cyl(0.035, 0.035, 0.3, 5), M(C.trunk), [0, 0.06, 0], [P / 2, 0, 0.5]); add(g, cyl(0.035, 0.035, 0.3, 5), M(C.trunk), [0, 0.08, 0], [P / 2, 0, -0.6]);
+    const fm = glowM('#ff9d4d', '#ff8a2e'), fl = grp(g, 0, 0.08, 0);
+    add(fl, cone(0.1, 0.28, 5), fm, [0, 0.14, 0]).castShadow = false; add(fl, cone(0.055, 0.17, 5), basicM('#ffe08a'), [0.01, 0.1, 0.02]).castShadow = false;
+    const s = glow(g, '#ff9a3c', 1.5, 0, 0.25, 0), p = pool(g, '#ff9a3c', 1.1);
+    return (night, t, dt, e) => {
+      const f = 1 + 0.12 * Math.sin(t * 11 + e.ph) + 0.08 * Math.sin(t * 17.3 + e.ph);
+      fl.scale.set(0.35 + 0.65 * night, (0.25 + 0.75 * night) * f, 0.35 + 0.65 * night);
+      fm.emissiveIntensity = 0.25 + night; s.material.opacity = night * 0.7 * f; p.material.opacity = night * 0.45 * f;
+    };
+} },
+{ id: 'lantern', name: 'Lantern post', set: 'camp', rar: 2, night: 1, sz: 0.85, build(g) {
+    add(g, cyl(0.03, 0.045, 0.72, 6), M(C.dark), [0, 0.36, 0]); add(g, box(0.22, 0.03, 0.03), M(C.dark), [0.09, 0.72, 0]);
+    const lm = glowM('#f8e7b0', '#ffcf70'); add(g, box(0.12, 0.15, 0.12), lm, [0.18, 0.59, 0]); add(g, cone(0.11, 0.07, 4), M(C.dark), [0.18, 0.7, 0], [0, P / 4, 0]);
+    const s = glow(g, '#ffd27a', 1.6, 0.18, 0.59, 0), p = pool(g, '#ffd27a', 1.3);
+    return night => { lm.emissiveIntensity = night * 1.2; s.material.opacity = night * 0.75; p.material.opacity = night * 0.4; };
+} },
+{ id: 'hammock', name: 'Hammock', set: 'camp', rar: 2, sz: 0.65, build(g) {
+    add(g, cyl(0.03, 0.035, 0.6), M(C.wood), [0.4, 0.3, 0]); add(g, cyl(0.03, 0.035, 0.6), M(C.wood), [-0.4, 0.3, 0]);
+    const sw = grp(g, 0, 0.52, 0); add(sw, torus(0.4, 0.04, 4, 10, P), M(C.coral), null, [0, 0, P], [1, 0.45, 4.5]); add(sw, ico(0.07), M(C.cream), [0.2, -0.13, 0], null, [1.3, 0.5, 1.2]);
+    return (night, t, dt, e) => { sw.rotation.x = Math.sin(t * 1.1 + e.ph) * 0.14; };
+} },
+{ id: 'teaTable', name: 'Tea table', set: 'camp', rar: 3, sz: 0.6,
+  power: 'A traveler who takes tea here turns golden and leaves triple stardust until they go.', build(g) {
+    add(g, cyl(0.27, 0.27, 0.04, 9), M('#ead4b2'), [0, 0.22, 0]); add(g, cyl(0.04, 0.07, 0.2, 6), M(C.wood), [0, 0.1, 0]);
+    add(g, ico(0.075, 1), M(C.coral), [0, 0.305, 0], null, [1, 0.85, 1]); add(g, cone(0.02, 0.09, 5), M(C.coral), [0.09, 0.31, 0], [0, 0, -1.1]); add(g, ico(0.02), M(C.gold), [0, 0.38, 0]);
+    add(g, cyl(0.032, 0.025, 0.04, 6), M(C.cream), [0.15, 0.26, 0.09]); add(g, cyl(0.032, 0.025, 0.04, 6), M(C.cream), [-0.13, 0.26, -0.1]);
+    add(g, cyl(0.085, 0.085, 0.13, 7), M(C.lilac), [0.4, 0.065, 0.05]); add(g, cyl(0.085, 0.085, 0.13, 7), M(C.lilac), [-0.4, 0.065, -0.08]);
+    const st = puffs(g, 0.1, 0.36, 0, 4, '#ffffff', 0.45, 0.045), s = glow(g, '#ffd27a', 1.3, 0, 0.35, 0);
+    return (night, t) => { st(t); s.material.opacity = 0.2 + 0.08 * Math.sin(t * 2); };
+} },
+{ id: 'cocoaCart', name: 'Cocoa cart', set: 'camp', rar: 3, sz: 0.95,
+  power: 'Capsules cost a fifth less.', build(g) {
+    add(g, box(0.56, 0.26, 0.34), M(C.coral), [0, 0.33, 0]); add(g, box(0.6, 0.03, 0.38), M(C.cream), [0, 0.475, 0]);
+    [[0.18, 0.19], [-0.18, 0.19], [0.18, -0.19], [-0.18, -0.19]].forEach(([x, z]) => add(g, cyl(0.12, 0.12, 0.04, 10), M(C.dark), [x, 0.12, z], [P / 2, 0, 0]));
+    [[0.27, 0.16], [-0.27, 0.16], [0.27, -0.16], [-0.27, -0.16]].forEach(([x, z]) => add(g, cyl(0.012, 0.012, 0.38, 4), M(C.wood), [x, 0.67, z]));
+    add(g, box(0.68, 0.04, 0.46), M(C.cream), [0, 0.87, 0]); [-0.22, 0, 0.22].forEach(x => add(g, box(0.1, 0.045, 0.47), M(C.coral), [x, 0.87, 0]));
+    add(g, cyl(0.08, 0.07, 0.1, 8), M(C.dark), [-0.12, 0.54, 0]); add(g, cyl(0.03, 0.025, 0.045, 6), M(C.cream), [0.12, 0.512, 0.06]); add(g, cyl(0.03, 0.025, 0.045, 6), M(C.cream), [0.2, 0.512, -0.07]);
+    const st = puffs(g, -0.12, 0.6, 0, 4, '#ffffff', 0.3, 0.04), bulb = glowM('#fff3c4', '#ffcf70'); add(g, ico(0.035), bulb, [0, 0.82, 0.2]);
+    const s = glow(g, '#ffcf70', 1.2, 0, 0.8, 0.2);
+    return (night, t) => { st(t); bulb.emissiveIntensity = 0.4 + night * 0.9; s.material.opacity = 0.15 + night * 0.5; };
+} },
+{ id: 'balloon', name: 'Hot-air balloon', set: 'camp', rar: 4, sz: 1.7,
+  power: 'Every two minutes it flies off and returns with three extra travelers.',
+  tick(e, dt) {
+    const s = e.st; s.cd = (s.cd == null ? 50 : s.cd) - dt;
+    if (!s.ph && s.cd <= 0) { s.ph = 1; s.k = 0; }
+    if (s.ph === 1) { s.k += dt / 4.5; s.lift = Math.min(1, s.k * s.k); if (s.k >= 1) { s.ph = 2; s.k = 0; } }
+    else if (s.ph === 2) { s.k += dt / 4; if (s.k >= 1) { s.ph = 3; s.k = 0; } }
+    else if (s.ph === 3) { s.k += dt / 4.5; s.lift = Math.max(0, 1 - eOutCubic(s.k)); if (s.k >= 1) { s.ph = 0; s.lift = 0; s.cd = 120; tourGroup(e); } }
+  },
+  build(g) {
+    const fly = grp(g);
+    add(fly, box(0.3, 0.2, 0.3), M(C.wood), [0, 0.12, 0]); add(fly, box(0.33, 0.035, 0.33), M(C.trunk), [0, 0.225, 0]);
+    [[0.13, 0.13], [-0.13, 0.13], [0.13, -0.13], [-0.13, -0.13]].forEach(([x, z]) => add(fly, cyl(0.006, 0.006, 0.52, 4), M(C.cream), [x * 1.25, 0.49, z * 1.25], [z * 0.5, 0, -x * 0.5]));
+    add(fly, ico(0.46, 2), M(C.coral), [0, 1.2, 0], null, [1, 1.12, 1]);
+    add(fly, torus(0.455, 0.035, 5, 18), M(C.cream), [0, 1.2, 0], [P / 2, 0, 0]); add(fly, torus(0.38, 0.035, 5, 18), M(C.gold), [0, 1.48, 0], [P / 2, 0, 0]); add(fly, torus(0.36, 0.03, 5, 18), M(C.gold), [0, 0.9, 0], [P / 2, 0, 0]);
+    add(fly, cyl(0.2, 0.14, 0.12, 10), M(C.cream), [0, 0.74, 0]);
+    const fm = glowM('#ffb45a', '#ff9a3c'); add(fly, cone(0.05, 0.14, 5), fm, [0, 0.42, 0]).castShadow = false;
+    const s = glow(fly, '#ffb45a', 1.6, 0, 0.6, 0);
+    return (night, t, dt, e) => {
+      const lift = e.st.lift || 0;
+      fly.position.set(lift * 3, lift * 10 + Math.sin(t * 1.1 + e.ph) * 0.03, lift * -2); fly.rotation.z = Math.sin(t * 0.7 + e.ph) * 0.03; fly.scale.setScalar(1 - lift * 0.55);
+      const f = 0.6 + 0.4 * Math.sin(t * 9); fm.emissiveIntensity = 0.5 + (lift > 0 ? 1.2 : night * 0.8) * f; s.material.opacity = (lift > 0 ? 0.6 : 0.15 + night * 0.4) * f;
+    };
+} },
+
+/* ---------- Night garden ---------- */
+{ id: 'moss', name: 'Moss tile', set: 'night', rar: 1, ground: 1, top: '#7fb89a', top2: '#77b092',
+  deco(g, rnd) { for (let i = 0; i < 3; i++) add(g, ico(0.09, 1), M('#69a888'), [rnd() * 0.6 - 0.3, 0.005, rnd() * 0.6 - 0.3], null, [1, 0.22, 1]).castShadow = false; } },
+{ id: 'mushrooms', name: 'Glowcaps', set: 'night', rar: 1, night: 1, sz: 0.45, build(g) {
+    const cm = glowM('#b79ae6', '#6ff0d2');
+    [[0, 0, 0.22, 0.12], [0.16, 0.08, 0.13, 0.085], [-0.13, 0.1, 0.1, 0.07]].forEach(([x, z, h, r]) => { add(g, cyl(0.025, 0.035, h, 5), M(C.cream), [x, h / 2, z]); add(g, ico(r, 1), cm, [x, h + r * 0.15, z], null, [1, 0.62, 1]); });
+    const s = glow(g, '#6ff0d2', 1.1, 0, 0.22, 0), p = pool(g, '#6ff0d2', 0.8);
+    return (night, t, dt, e) => { const b = 0.85 + 0.15 * Math.sin(t * 1.6 + e.ph); cm.emissiveIntensity = night * 0.9 * b; s.material.opacity = night * 0.55 * b; p.material.opacity = night * 0.32 * b; };
+} },
+{ id: 'nightFern', name: 'Night fern', set: 'night', rar: 1, night: 1, sz: 0.4, build(g) {
+    const fm = glowM('#3f9a8a', '#5df0d0');
+    for (let i = 0; i < 7; i++) { const p = grp(g, 0, 0.02, 0); p.rotation.order = 'YXZ'; p.rotation.y = i / 7 * TAU; p.rotation.x = 0.85; add(p, cone(0.07, 0.42, 4), fm, [0, 0.21, 0], null, [1, 1, 0.25]); }
+    for (let i = 0; i < 3; i++) { const p = grp(g, 0, 0.02, 0); p.rotation.order = 'YXZ'; p.rotation.y = i / 3 * TAU + 0.5; p.rotation.x = 0.3; add(p, cone(0.06, 0.34, 4), fm, [0, 0.17, 0], null, [1, 1, 0.25]); }
+    return night => { fm.emissiveIntensity = night * 0.5; };
+} },
+{ id: 'candleStone', name: 'Candle stone', set: 'night', rar: 1, night: 1, sz: 0.45, build(g) {
+    add(g, ico(0.27), M(C.stone2), [0, 0.07, 0], [0.3, 0.5, 0], [1.1, 0.35, 1]);
+    const fl = [];
+    [[0, 0, 0.2], [0.13, 0.06, 0.12], [-0.11, -0.07, 0.15]].forEach(([x, z, h]) => { add(g, cyl(0.03, 0.03, h, 6), M(C.cream), [x, 0.13 + h / 2, z]); const f = add(g, cone(0.022, 0.07, 5), basicM('#ffe08a'), [x, 0.17 + h, z]); f.castShadow = false; fl.push(f); });
+    const s = glow(g, '#ffcf70', 1.2, 0, 0.36, 0), p = pool(g, '#ffcf70', 0.8);
+    return (night, t, dt, e) => { fl.forEach((f, i) => f.scale.setScalar(0.001 + night * (0.9 + 0.2 * Math.sin(t * 9 + i * 2 + e.ph)))); s.material.opacity = night * 0.6; p.material.opacity = night * 0.3; };
+} },
+{ id: 'duskLily', name: 'Dusk lily', set: 'night', rar: 1, night: 1, sz: 0.55, build(g) {
+    const bm = glowM('#ffd0e6', '#ff9fd0');
+    [[0, 0, 0.42, 0], [0.14, 0.08, 0.3, 2], [-0.12, 0.1, 0.34, 4]].forEach(([x, z, h, a]) => {
+      add(g, cyl(0.012, 0.016, h, 4), M(C.green), [x, h / 2, z]); add(g, cyl(0.01, 0.01, 0.1, 4), M(C.green), [x + Math.cos(a) * 0.04, h, z + Math.sin(a) * 0.04], [0, -a, -P / 2]);
+      add(g, cone(0.06, 0.1, 6), bm, [x + Math.cos(a) * 0.09, h - 0.05, z + Math.sin(a) * 0.09]);
+    });
+    add(g, ico(0.08), M(C.green), [0.02, 0.03, -0.08], null, [1.6, 0.25, 0.9]);
+    const s = glow(g, '#ff9fd0', 1.0, 0, 0.32, 0);
+    return night => { bm.emissiveIntensity = night * 0.9; s.material.opacity = night * 0.5; };
+} },
+{ id: 'owlPerch', name: 'Owl perch', set: 'night', rar: 1, night: 1, sz: 0.95, build(g) {
+    add(g, cyl(0.03, 0.035, 0.6), M(C.wood), [0, 0.3, 0]); add(g, box(0.4, 0.03, 0.03), M(C.wood), [0, 0.6, 0]);
+    const owl = grp(g, 0, 0.62, 0);
+    add(owl, ico(0.11, 1), M('#b79a86'), [0, 0.12, 0], null, [1, 1.2, 0.9]); add(owl, ico(0.07, 1), M(C.cream), [0, 0.1, 0.06], null, [1, 1.1, 0.5]);
+    add(owl, cone(0.03, 0.06, 4), M('#b79a86'), [0.06, 0.26, 0]); add(owl, cone(0.03, 0.06, 4), M('#b79a86'), [-0.06, 0.26, 0]); add(owl, cone(0.015, 0.03, 4), M(C.peach), [0, 0.15, 0.1], [P / 2, 0, 0]);
+    const eyes = [add(owl, ico(0.028), basicM('#ffd84a'), [0.045, 0.18, 0.085]), add(owl, ico(0.028), basicM('#ffd84a'), [-0.045, 0.18, 0.085])];
+    return (night, t, dt, e) => { eyes.forEach(m => m.scale.set(1, 0.12 + night * 0.88, 1)); owl.rotation.y = night * Math.sin(t * 0.5 + e.ph) * 0.7; };
+} },
+{ id: 'paperLantern', name: 'Paper lanterns', set: 'night', rar: 1, night: 1, sz: 0.85, build(g) {
+    add(g, cyl(0.02, 0.025, 0.8), M(C.dark), [0.42, 0.4, 0]); add(g, cyl(0.02, 0.025, 0.8), M(C.dark), [-0.42, 0.4, 0]); add(g, box(0.84, 0.008, 0.008), M(C.ink), [0, 0.78, 0]);
+    const ms = [['#f08f80', '#ff7a5c'], ['#ffd27a', '#ffc04a'], ['#a9e6cf', '#6ff0c0']].map(([b, em], i) => { const m = glowM(b, em); add(g, ico(0.075, 1), m, [-0.22 + i * 0.22, 0.68, 0], null, [0.85, 1, 0.85]); return m; });
+    const s = glow(g, '#ffd27a', 1.5, 0, 0.68, 0), p = pool(g, '#ffd27a', 1.0);
+    return night => { ms.forEach(m => { m.emissiveIntensity = night * 1.1; }); s.material.opacity = night * 0.55; p.material.opacity = night * 0.3; };
+} },
+{ id: 'moonflower', name: 'Moonflower', set: 'night', rar: 2, night: 1, sz: 0.6, build(g) {
+    add(g, cyl(0.018, 0.028, 0.32, 5), M(C.green), [0, 0.16, 0]);
+    add(g, ico(0.07), M(C.green), [0.08, 0.06, 0.02], null, [1.5, 0.3, 0.8]); add(g, ico(0.07), M(C.green), [-0.07, 0.08, -0.04], null, [1.4, 0.3, 0.8]);
+    const pm = glowM('#ebe5ff', '#c9b6ff'), piv = [];
+    for (let i = 0; i < 6; i++) { const p = grp(g, 0, 0.32, 0); p.rotation.order = 'YXZ'; p.rotation.y = i / 6 * TAU; piv.push(p); add(p, cone(0.05, 0.2, 4), pm, [0, 0.1, 0], null, [1, 1, 0.35]); }
+    add(g, ico(0.035), basicM('#fff0a8'), [0, 0.34, 0]);
+    const s = glow(g, '#c9b6ff', 1.2, 0, 0.36, 0);
+    return night => { piv.forEach(p => { p.rotation.x = 0.12 + night * 1.05; }); pm.emissiveIntensity = night * 0.8; s.material.opacity = night * 0.6; };
+} },
+{ id: 'fireflyJar', name: 'Firefly jar', set: 'night', rar: 2, night: 1, sz: 0.5, build(g) {
+    add(g, cyl(0.1, 0.1, 0.2, 8), tM('#d5ecff', 0.38), [0, 0.1, 0]); add(g, cyl(0.075, 0.075, 0.035, 8), M(C.wood), [0, 0.215, 0]);
+    const flies = []; for (let i = 0; i < 6; i++) { const m = add(g, ico(0.02), basicM('#fff3a0'), [0, 0.2, 0]); m.castShadow = false; flies.push(m); }
+    const s = glow(g, '#fff0a0', 1.3, 0, 0.3, 0);
+    return (night, t, dt, e) => {
+      flies.forEach((m, i) => { const a = t * (0.5 + i * 0.13) + i * 1.9 + e.ph, r = night * (0.2 + 0.14 * Math.sin(t * 0.7 + i)); m.position.set(Math.cos(a) * r, 0.14 + night * (0.25 + 0.16 * Math.sin(t * 0.9 + i * 2.3)), Math.sin(a) * r); m.scale.setScalar(0.5 + night * 0.9); });
+      s.material.opacity = night * 0.5;
+    };
+} },
+{ id: 'starLamp', name: 'Star lamp', set: 'night', rar: 2, night: 1, sz: 0.95, build(g) {
+    add(g, cyl(0.025, 0.035, 0.72), M(C.dark), [0, 0.36, 0]); add(g, torus(0.14, 0.02, 4, 8, P), M(C.dark), [0.14, 0.72, 0]); add(g, cyl(0.005, 0.005, 0.14, 4), M(C.cream), [0.28, 0.65, 0]);
+    const sm = glowM('#ffe08a', '#ffd04a'), st = grp(g, 0.28, 0.5, 0); star5(st, sm, 0.05);
+    const s = glow(g, '#ffd86a', 1.6, 0.28, 0.5, 0), p = pool(g, '#ffd86a', 1.2);
+    return (night, t, dt, e) => { st.rotation.y = t * 0.8 + e.ph; sm.emissiveIntensity = 0.15 + night; s.material.opacity = night * 0.7; p.material.opacity = night * 0.35; };
+} },
+{ id: 'sleepingStar', name: 'Sleeping star', set: 'night', rar: 3, night: 1, sz: 0.8,
+  power: 'Travelers pay triple, not double, to see night things awake.', build(g) {
+    const sm = glowM('#ffe08a', '#ffd04a'), st = grp(g); star5(st, sm, 0.1);
+    add(st, ico(0.014), M(C.ink), [-0.035, 0.01, 0.095]); add(st, ico(0.014), M(C.ink), [0.035, 0.01, 0.095]);
+    const sp = []; for (let i = 0; i < 5; i++) { const m = add(g, ico(0.022), basicM('#fff3b0'), [0, 0.5, 0]); m.castShadow = false; sp.push(m); }
+    const s = glow(g, '#ffd86a', 2.0, 0, 0.5, 0), p = pool(g, '#ffd86a', 1.3);
+    return (night, t, dt, e) => {
+      st.position.y = 0.1 + night * (0.5 + 0.06 * Math.sin(t * 1.4 + e.ph));
+      st.rotation.set(-1.25 * (1 - night), night * t * 0.6, 0.25 * (1 - night));
+      sm.emissiveIntensity = 0.12 + night * 0.95; s.position.y = st.position.y; s.material.opacity = 0.08 + night * 0.7; p.material.opacity = night * 0.4;
+      sp.forEach((m, i) => { const a = t * 1.2 + i / 5 * TAU; m.position.set(Math.cos(a) * 0.3, st.position.y + Math.sin(t * 2 + i) * 0.12, Math.sin(a) * 0.3); m.scale.setScalar(0.001 + night * (0.6 + 0.4 * Math.sin(t * 5 + i * 2))); });
+    };
+} },
+{ id: 'eclipseParasol', name: 'Eclipse parasol', set: 'night', rar: 3, sz: 1.4,
+  power: 'Keeps the eight tiles around it in permanent night, so night things there never sleep.', build(g) {
+    add(g, cyl(0.14, 0.17, 0.06, 8), M(C.stone2), [0, 0.03, 0]); add(g, cyl(0.025, 0.03, 1.15, 6), M(C.brass), [0, 0.6, 0]);
+    add(g, cone(0.6, 0.28, 10), M('#3d3184'), [0, 1.2, 0]); add(g, torus(0.6, 0.02, 4, 20), M(C.gold), [0, 1.065, 0], [P / 2, 0, 0]); add(g, ico(0.04), M(C.gold), [0, 1.37, 0]);
+    const stars = []; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, m = add(g, ico(0.022), basicM('#ffe9a8'), [Math.cos(a) * 0.42, 0.96 - (i % 3) * 0.1, Math.sin(a) * 0.42]); m.castShadow = false; stars.push(m); }
+    const zone = new T.Mesh(box(1, 1, 1), new T.MeshBasicMaterial({ color: col('#140d3a'), transparent: true, opacity: 0.34, depthWrite: false }));
+    zone.scale.set(2.62, 0.012, 2.62); zone.position.y = 0.02; g.add(zone);
+    const drift = []; for (let i = 0; i < 8; i++) { const m = add(g, ico(0.018), basicM('#cdbbff'), [0, 0.2, 0]); m.castShadow = false; drift.push(m); }
+    return (night, t, dt, e) => {
+      zone.visible = !e.thumb;
+      stars.forEach((m, i) => m.scale.setScalar(0.6 + 0.5 * Math.sin(t * 2.3 + i * 1.7)));
+      drift.forEach((m, i) => { const k = (t * 0.12 + i / 8) % 1, a = i * 2.4; m.visible = !e.thumb; m.position.set(Math.cos(a) * 1.05, 0.08 + k * 0.6, Math.sin(a * 1.3) * 1.05); m.scale.setScalar(Math.sin(k * P)); });
+    };
+} },
+{ id: 'moonGate', name: 'Moon gate', set: 'night', rar: 4, night: 1, sz: 1.2,
+  power: 'Opens at night. Moon rabbits hop through and leave five times the stardust.',
+  tick(e, dt) { if (e.night > 0.6) { e.st.cd = (e.st.cd == null ? 4 : e.st.cd) - dt; if (e.st.cd <= 0) { e.st.cd = 20; spawnRabbit(e); } } },
+  build(g) {
+    add(g, box(0.72, 0.1, 0.28), M(C.stone2), [0, 0.05, 0]); add(g, torus(0.44, 0.085, 6, 18), M(C.stone), [0, 0.62, 0]);
+    const gm = glowM('#ffe9a8', '#ffd86a'); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.3; add(g, ico(0.028), gm, [Math.cos(a) * 0.44, 0.62 + Math.sin(a) * 0.44, 0.085]); }
+    const dm = addM('#bcd3ff', 0), d = add(g, cyl(0.38, 0.38, 0.004, 20), dm, [0, 0.62, 0], [P / 2, 0, 0]);
+    const rm = addM('#ffffff', 0), r1 = add(g, torus(0.2, 0.012, 4, 16, 4.5), rm, [0, 0.62, 0.01]), r2 = add(g, torus(0.3, 0.01, 4, 20, 3.5), rm, [0, 0.62, -0.01]);
+    const s = glow(g, '#bcd3ff', 2.4, 0, 0.62, 0), p = pool(g, '#bcd3ff', 1.4);
+    return (night, t, dt, e) => {
+      const b = 0.8 + 0.2 * Math.sin(t * 1.1 + e.ph); dm.opacity = night * 0.5 * b; rm.opacity = night * 0.7; r1.rotation.z = t * 1.3; r2.rotation.z = -t * 0.8;
+      gm.emissiveIntensity = 0.1 + night * 1.1; s.material.opacity = night * 0.65 * b; p.material.opacity = night * 0.35;
+    };
+} },
+
+/* ---------- Shore ---------- */
+{ id: 'water', name: 'Water tile', set: 'shore', rar: 1, ground: 1, water: 1, top: '#62bccb', top2: '#62bccb' },
+{ id: 'sand', name: 'Sand tile', set: 'shore', rar: 1, ground: 1, top: '#f6dcbc', top2: '#f1d5b2',
+  deco(g, rnd) { if (rnd() < 0.45) add(g, ico(0.04), M(rnd() < 0.5 ? C.coral : C.stone3), [rnd() * 0.6 - 0.3, 0.008, rnd() * 0.6 - 0.3], null, [1, 0.4, 1]).castShadow = false; } },
+{ id: 'lilyPads', name: 'Lily pads', set: 'shore', rar: 1, water: 1, sz: 0.3, build(g) {
+    [[0, 0, 0.16], [0.24, 0.1, 0.11], [-0.14, 0.22, 0.09]].forEach(([x, z, r]) => add(g, cyl(r, r, 0.016, 7), M(C.green), [x, 0.01, z]));
+    add(g, ico(0.05), M(C.pink), [0.02, 0.05, 0.03], null, [1, 0.7, 1]); add(g, ico(0.022), M(C.yellow), [0.02, 0.085, 0.03]);
+    return (night, t, dt, e) => { g.position.y = Math.sin(t * 1.2 + e.ph) * 0.006; };
+} },
+{ id: 'reeds', name: 'Reeds', set: 'shore', rar: 1, water: 1, sz: 0.75, build(g) {
+    const ps = [];
+    [[0, 0, 0.7], [0.12, 0.1, 0.55], [-0.13, 0.06, 0.62], [0.05, -0.14, 0.48], [-0.08, -0.1, 0.74], [0.2, -0.05, 0.42]].forEach(([x, z, h], i) => {
+      const p = grp(g, x, 0, z); ps.push(p); add(p, cyl(0.012, 0.014, h, 4), M(C.green), [0, h / 2, 0]); if (i % 3 !== 2) add(p, cyl(0.028, 0.028, 0.12, 5), M('#8a5a44'), [0, h - 0.02, 0]);
+    });
+    return (night, t, dt, e) => ps.forEach((p, i) => { p.rotation.z = Math.sin(t * 1.3 + i + e.ph) * 0.06; });
+} },
+{ id: 'shells', name: 'Shells', set: 'shore', rar: 1, sz: 0.25, build(g) {
+    add(g, cone(0.09, 0.18, 6), M('#ffe3d6'), [0.12, 0.07, 0.06], [0.3, 0.4, 1.25]);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; add(g, cone(0.035, 0.14, 4), M(C.coral), [-0.16 + Math.cos(a) * 0.07, 0.02, 0.1 - Math.sin(a) * 0.07], [0, a, -P / 2], [0.4, 1, 1]); }
+    add(g, ico(0.07), M(C.lilac), [0.03, 0.035, -0.22], null, [1, 0.45, 0.8]);
+} },
+{ id: 'driftwood', name: 'Driftwood', set: 'shore', rar: 1, sz: 0.3, build(g) {
+    add(g, cyl(0.06, 0.08, 0.6, 6), M('#b9a999'), [0, 0.07, 0], [0, 0.3, P / 2]); add(g, cyl(0.03, 0.04, 0.26, 5), M('#b9a999'), [0.12, 0.15, 0.05], [0, 0, -0.8]); add(g, cyl(0.025, 0.035, 0.2, 5), M('#a89888'), [-0.16, 0.13, -0.08], [0.5, 0, 0.7]);
+} },
+{ id: 'beachUmbrella', name: 'Beach umbrella', set: 'shore', rar: 1, sz: 1.0, build(g) {
+    add(g, cyl(0.018, 0.018, 0.9, 5), M(C.cream), [-0.05, 0.45, 0], [0, 0, 0.12]);
+    add(g, cone(0.48, 0.2, 8), M(C.coral), [-0.11, 0.93, 0], [0, 0, 0.12]); add(g, torus(0.47, 0.018, 4, 16), M(C.cream), [-0.1, 0.835, 0], [P / 2, 0.12, 0]); add(g, ico(0.03), M(C.cream), [-0.12, 1.04, 0]);
+    add(g, box(0.28, 0.015, 0.5), M(C.mint), [0.24, 0.008, 0.02]); add(g, box(0.28, 0.017, 0.08), M(C.cream), [0.24, 0.008, 0.02]);
+} },
+{ id: 'paperBoat', name: 'Paper boat', set: 'shore', rar: 2, water: 1, sz: 0.45, build(g) {
+    const b = grp(g);
+    add(b, box(0.3, 0.09, 0.15), M(C.cream), [0, 0.04, 0]);
+    add(b, cone(0.075, 0.16, 4), M(C.cream), [0.22, 0.04, 0], [0, 0, -P / 2], [1, 1, 0.75]); add(b, cone(0.075, 0.16, 4), M(C.cream), [-0.22, 0.04, 0], [0, 0, P / 2], [1, 1, 0.75]);
+    add(b, box(0.31, 0.025, 0.155), M(C.coral), [0, 0.085, 0]); add(b, cone(0.12, 0.26, 4), M(C.white), [0, 0.23, 0], null, [1, 1, 0.12]);
+    return (night, t, dt, e) => { b.rotation.z = Math.sin(t * 1.3 + e.ph) * 0.09; b.rotation.x = Math.sin(t * 0.9 + e.ph) * 0.05; b.position.y = Math.sin(t * 1.3 + e.ph + 1) * 0.012; };
+} },
+{ id: 'duck', name: 'Duck', set: 'shore', rar: 2, water: 1, sz: 0.35, build(g) {
+    const d = grp(g);
+    add(d, ico(0.11, 1), M(C.white), [0, 0.07, 0], null, [1.25, 0.8, 0.95]); add(d, ico(0.07, 1), M(C.white), [0.1, 0.19, 0]);
+    add(d, cone(0.025, 0.07, 4), M('#f5a04a'), [0.19, 0.18, 0], [0, 0, -P / 2]); add(d, cone(0.04, 0.09, 4), M(C.white), [-0.15, 0.12, 0], [0, 0, 0.9]);
+    add(d, ico(0.012), M(C.ink), [0.14, 0.21, 0.045]); add(d, ico(0.012), M(C.ink), [0.14, 0.21, -0.045]);
+    const rm = addM('#ffffff', 0.3), ring = add(g, torus(0.16, 0.008, 4, 18), rm, [0, 0.012, 0], [P / 2, 0, 0]);
+    return (night, t, dt, e) => { const a = t * 0.5 + e.ph; d.position.set(Math.cos(a) * 0.17, Math.sin(t * 2.2) * 0.01, Math.sin(a) * 0.17); d.rotation.y = -(a + P / 2); const k = (t * 0.5) % 1; ring.position.x = d.position.x; ring.position.z = d.position.z; ring.scale.setScalar(0.5 + k); rm.opacity = (1 - k) * 0.3; };
+} },
+{ id: 'sandcastle', name: 'Sandcastle', set: 'shore', rar: 2, sz: 0.65, build(g) {
+    add(g, box(0.62, 0.12, 0.62), M(C.sand), [0, 0.06, 0]); add(g, box(0.32, 0.26, 0.32), M(C.sand), [0, 0.25, 0]);
+    [[0.24, 0.24], [-0.24, 0.24], [0.24, -0.24], [-0.24, -0.24]].forEach(([x, z]) => { add(g, cyl(0.08, 0.09, 0.32, 7), M('#f1d2ad'), [x, 0.16, z]); add(g, cone(0.1, 0.12, 7), M('#e9c49b'), [x, 0.38, z]); });
+    add(g, cyl(0.008, 0.008, 0.2, 4), M(C.wood), [0, 0.48, 0]); add(g, cone(0.05, 0.11, 3), M(C.coral), [0.055, 0.54, 0], [0, 0, -P / 2], [1, 1, 0.15]);
+    add(g, box(0.1, 0.14, 0.02), M('#d9b488'), [0, 0.19, 0.165]);
+} },
+{ id: 'koi', name: 'Lucky koi', set: 'shore', rar: 3, water: 1, sz: 0.3,
+  power: 'Rare and legendary finds are half again as likely.', build(g) {
+    add(g, cyl(0.12, 0.12, 0.012, 7), M(C.green), [-0.26, 0.012, -0.24]); add(g, ico(0.045), M(C.pink), [-0.26, 0.045, -0.24], null, [1, 0.7, 1]);
+    const fish = [['#f58b54', '#fff3e6'], ['#fff3e6', '#f58b54'], ['#ffd27a', '#f58b54']].map(([a, b]) => {
+      const f = grp(g); add(f, ico(0.075, 1), M(a), null, null, [1.7, 0.35, 0.75]); add(f, ico(0.04), M(b), [0.03, 0.014, 0], null, [1.2, 0.35, 0.8]);
+      const tl = grp(f, -0.11, 0, 0); add(tl, cone(0.05, 0.11, 4), M(a), [-0.045, 0, 0], [0, 0, -P / 2], [0.35, 1, 1]); return { f, tl };
+    });
+    const rm = [addM('#ffffff', 0), addM('#ffffff', 0)], rings = rm.map(m => add(g, torus(0.2, 0.008, 4, 22), m, [0, 0.012, 0], [P / 2, 0, 0]));
+    const s = glow(g, '#ffd27a', 1.4, 0, 0.1, 0);
+    return (night, t, dt, e) => {
+      fish.forEach(({ f, tl }, i) => { const dir = i % 2 ? -1 : 1, a = dir * t * (0.55 + i * 0.1) + i * 2.1 + e.ph, r = 0.2 + 0.07 * i; f.position.set(Math.cos(a) * r, 0.014, Math.sin(a) * r); f.rotation.y = -(a + dir * P / 2); tl.rotation.y = Math.sin(t * 7 + i) * 0.5; });
+      rings.forEach((r, j) => { const k = (t * 0.3 + j * 0.5) % 1; r.scale.setScalar(0.3 + k * 1.7); rm[j].opacity = (1 - k) * 0.35; });
+      s.material.opacity = 0.14 + night * 0.25 + 0.05 * Math.sin(t * 1.5);
+    };
+} },
+{ id: 'fountain', name: 'Fountain', set: 'shore', rar: 3, sz: 0.8,
+  power: 'Each thing on the eight tiles around it is worth one more stardust.', build(g) {
+    add(g, cyl(0.42, 0.45, 0.14, 10), M(C.stone), [0, 0.07, 0]); add(g, cyl(0.37, 0.37, 0.02, 10), M('#7fd0e0'), [0, 0.135, 0]);
+    add(g, cyl(0.06, 0.09, 0.4, 7), M(C.stone2), [0, 0.33, 0]); add(g, cyl(0.2, 0.1, 0.07, 9), M(C.stone), [0, 0.55, 0]); add(g, cyl(0.17, 0.17, 0.015, 9), M('#7fd0e0'), [0, 0.585, 0]); add(g, ico(0.045), M(C.gold), [0, 0.64, 0]);
+    const drops = []; for (let i = 0; i < 14; i++) drops.push(add(g, ico(0.03), tM('#c9f1ff', 0.85), [0, 0.6, 0]));
+    const s = glow(g, '#9fe6ff', 1.6, 0, 0.5, 0);
+    return (night, t) => {
+      drops.forEach((m, i) => { const k = (t * 0.9 + i / 14) % 1, a = i * 2.399, r = k * 0.31; m.position.set(Math.cos(a) * r, 0.64 + 0.3 * 4 * k * (1 - k) - k * 0.48, Math.sin(a) * r); m.scale.setScalar(0.5 + Math.sin(k * P) * 0.7); });
+      s.material.opacity = 0.14 + night * 0.2;
+    };
+} },
+{ id: 'skyWhale', name: 'Sky whale', set: 'shore', rar: 4, sz: 1.0,
+  power: 'A whale swims the sky around your island and showers stardust once a lap.',
+  tick(e, dt) { whaleTick(e, dt); }, dispose(e) { if (e.st.w) { scene.remove(e.st.w.root); e.st.w = null; } },
+  build(g) {
+    add(g, cyl(0.42, 0.46, 0.16, 10), M(C.stone3), [0, 0.08, 0]); const wm = glowM('#8fd8ff', '#6fc8ff'); add(g, cyl(0.36, 0.36, 0.02, 10), wm, [0, 0.155, 0]);
+    add(g, cone(0.09, 0.2, 6), M(C.pink), [0.22, 0.24, 0.14], [0.3, 0.4, 1.1]);
+    const mini = grp(g, 0, 0.78, 0); mini.scale.setScalar(0.2); const tail = buildWhale(mini);
+    const bub = puffs(g, 0, 0.2, 0, 4, '#dff6ff', 0.5, 0.035), s = glow(g, '#8fd8ff', 1.8, 0, 0.3, 0);
+    return (night, t, dt, e) => { mini.position.y = 0.78 + Math.sin(t * 1.2 + e.ph) * 0.05; mini.rotation.y = t * 0.4; tail.rotation.z = Math.sin(t * 3) * 0.3; wm.emissiveIntensity = 0.4 + night * 0.6; bub(t); s.material.opacity = 0.25 + night * 0.35; };
+} },
+
+/* ---------- Wayfarer ---------- */
+{ id: 'stonePath', name: 'Stone path tile', set: 'wayfarer', rar: 1, ground: 1, top: '#cfc6e0', top2: '#c7bdd9',
+  deco(g) { [[0.24, 0.24], [-0.24, 0.24], [0.24, -0.24], [-0.24, -0.24]].forEach(([x, z]) => add(g, box(0.42, 0.016, 0.42), M('#dcd4ea'), [x, 0.006, z]).castShadow = false); } },
+{ id: 'cairn', name: 'Cairn', set: 'wayfarer', rar: 1, sz: 0.6, build(g) {
+    [[0.2, 0.1, C.stone2], [0.15, 0.27, C.stone], [0.11, 0.4, C.stone2], [0.07, 0.5, C.stone3]].forEach(([r, y, c], i) => add(g, ico(r), M(c), [i % 2 ? 0.015 : -0.01, y, 0], [i, i * 2.1, 0], [1, 0.62, 1]));
+} },
+{ id: 'milestone', name: 'Milestone', set: 'wayfarer', rar: 1, sz: 0.55, build(g) {
+    add(g, box(0.26, 0.4, 0.14), M(C.stone), [0, 0.2, 0]); add(g, cyl(0.13, 0.13, 0.14, 10), M(C.stone), [0, 0.4, 0], [P / 2, 0, 0]);
+    add(g, ico(0.04), basicM('#ffd86a'), [0, 0.32, 0.072], null, [1, 1, 0.3]); add(g, box(0.34, 0.05, 0.2), M(C.stone2), [0, 0.025, 0]);
+} },
+{ id: 'fence', name: 'Fence', set: 'wayfarer', rar: 1, sz: 0.45, build(g) {
+    [-0.38, 0, 0.38].forEach(x => { add(g, box(0.07, 0.42, 0.07), M(C.cream), [x, 0.21, 0]); add(g, cone(0.055, 0.06, 4), M(C.cream), [x, 0.45, 0], [0, P / 4, 0]); });
+    add(g, box(0.86, 0.05, 0.03), M('#f1e3c8'), [0, 0.3, 0]); add(g, box(0.86, 0.05, 0.03), M('#f1e3c8'), [0, 0.15, 0]);
+} },
+{ id: 'mailbox', name: 'Mailbox', set: 'wayfarer', rar: 1, sz: 0.8, build(g) {
+    add(g, cyl(0.03, 0.035, 0.5), M(C.wood), [0, 0.25, 0]); add(g, box(0.2, 0.13, 0.3), M(C.coral), [0, 0.565, 0]); add(g, cyl(0.1, 0.1, 0.3, 10), M(C.coral), [0, 0.63, 0], [P / 2, 0, 0]);
+    add(g, box(0.02, 0.14, 0.02), M(C.gold), [0.11, 0.68, 0.08]); add(g, box(0.02, 0.05, 0.07), M(C.gold), [0.11, 0.73, 0.05]); add(g, box(0.12, 0.02, 0.01), M(C.ink), [0, 0.62, 0.152]);
+} },
+{ id: 'pennant', name: 'Pennant', set: 'wayfarer', rar: 1, sz: 1.15, build(g) {
+    add(g, cyl(0.018, 0.022, 1.1), M(C.cream), [0, 0.55, 0]); add(g, ico(0.03), M(C.gold), [0, 1.12, 0]);
+    const f = grp(g, 0, 1.0, 0); add(f, cone(0.1, 0.34, 3), M(C.coral), [0.17, 0, 0], [0, 0, -P / 2], [1, 1, 0.12]);
+    return (night, t, dt, e) => { f.rotation.y = Math.sin(t * 2.2 + e.ph) * 0.4; };
+} },
+{ id: 'luggage', name: 'Luggage', set: 'wayfarer', rar: 1, sz: 0.5, build(g) {
+    add(g, box(0.42, 0.26, 0.22), M(C.coral), [0, 0.13, 0]); [-0.1, 0.1].forEach(x => add(g, box(0.04, 0.27, 0.23), M(C.cream), [x, 0.13, 0]));
+    add(g, box(0.3, 0.18, 0.2), M(C.mint), [0.02, 0.35, 0], [0, 0.2, 0]); add(g, cyl(0.11, 0.11, 0.012, 9), M('#e9d3a0'), [0.02, 0.447, 0]); add(g, cyl(0.06, 0.065, 0.06, 9), M('#e9d3a0'), [0.02, 0.48, 0]);
+} },
+{ id: 'telescope', name: 'Telescope', set: 'wayfarer', rar: 2, sz: 0.75, build(g) {
+    for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; add(g, cyl(0.016, 0.016, 0.5, 4), M(C.dark), [Math.cos(a) * 0.1, 0.23, Math.sin(a) * 0.1], [Math.sin(a) * 0.42, 0, -Math.cos(a) * 0.42]); }
+    const tube = grp(g, 0, 0.5, 0); tube.rotation.z = 0.7;
+    add(tube, cyl(0.07, 0.05, 0.46, 8), M(C.brass), [0, 0.06, 0]); add(tube, cyl(0.075, 0.075, 0.05, 8), M(C.dark), [0, 0.29, 0]); add(tube, cyl(0.03, 0.03, 0.08, 6), M(C.dark), [0, -0.2, 0]);
+    return (night, t, dt, e) => { tube.rotation.z = 0.7 + Math.sin(t * 0.3 + e.ph) * 0.12; };
+} },
+{ id: 'weatherVane', name: 'Weather vane', set: 'wayfarer', rar: 2, sz: 0.9, build(g) {
+    add(g, cyl(0.02, 0.03, 0.75), M(C.dark), [0, 0.375, 0]); add(g, box(0.34, 0.015, 0.015), M(C.dark), [0, 0.7, 0]); add(g, box(0.015, 0.015, 0.34), M(C.dark), [0, 0.7, 0]);
+    [[0.17, 0], [-0.17, 0], [0, 0.17], [0, -0.17]].forEach(([x, z]) => add(g, ico(0.02), M(C.gold), [x, 0.7, z]));
+    const a = grp(g, 0, 0.82, 0); add(a, box(0.4, 0.02, 0.02), M(C.brass)); add(a, cone(0.045, 0.11, 4), M(C.brass), [0.24, 0, 0], [0, 0, -P / 2]); add(a, box(0.02, 0.12, 0.02), M(C.brass), [-0.19, 0, 0]); add(a, ico(0.025), M(C.gold), [0, 0.03, 0]);
+    return (night, t, dt, e) => { a.rotation.y = t * 0.5 + Math.sin(t * 1.7 + e.ph) * 0.9; };
+} },
+{ id: 'windsock', name: 'Windsock', set: 'wayfarer', rar: 2, sz: 1.0, build(g) {
+    add(g, cyl(0.018, 0.022, 0.95), M(C.cream), [0, 0.475, 0]);
+    const s = grp(g, 0, 0.9, 0); add(s, cone(0.09, 0.44, 8), M(C.coral), [0.23, 0, 0], [0, 0, -P / 2]); add(s, cyl(0.075, 0.09, 0.07, 8), M(C.cream), [0.04, 0, 0], [0, 0, -P / 2]); add(s, cyl(0.045, 0.058, 0.07, 8), M(C.cream), [0.22, 0, 0], [0, 0, -P / 2]);
+    return (night, t, dt, e) => { s.rotation.y = Math.sin(t * 1.5 + e.ph) * 0.5; s.rotation.z = -0.22 + Math.sin(t * 3.1 + e.ph) * 0.08; };
+} },
+{ id: 'wayfinder', name: 'Wayfinder', set: 'wayfarer', rar: 3, sz: 0.6,
+  power: 'Pick a set, and capsules bring it twice as often.',
+  actLabel: () => 'Favour: ' + (S.favor ? SETS.find(s => s.id === S.favor).name : 'none'), actReady: () => true,
+  act() { const i = SETS.findIndex(s => s.id === S.favor); S.favor = i + 1 < SETS.length ? SETS[i + 1].id : null; soft(); },
+  build(g) {
+    add(g, cyl(0.2, 0.26, 0.3, 8), M(C.stone), [0, 0.15, 0]);
+    const dial = grp(g, 0, 0.38, 0); dial.rotation.x = 0.38;
+    add(dial, cyl(0.37, 0.37, 0.04, 16), M(C.brass)); add(dial, cyl(0.3, 0.3, 0.045, 16), M(C.cream));
+    const gems = SETS.map((s, i) => { const a = i / 8 * TAU, m = glowM(s.c, s.c); add(dial, ico(0.032), m, [Math.cos(a) * 0.335, 0.03, Math.sin(a) * 0.335]); return m; });
+    const n = grp(dial, 0, 0.04, 0); add(n, cone(0.04, 0.25, 4), M(C.coral), [0.125, 0, 0], [0, 0, -P / 2], [0.3, 1, 1]); add(n, cone(0.04, 0.2, 4), M(C.dark), [-0.1, 0, 0], [0, 0, P / 2], [0.3, 1, 1]); add(n, ico(0.03), M(C.gold));
+    const s = glow(g, '#ffd27a', 1.3, 0, 0.45, 0); let cur = 0;
+    return (night, t, dt) => {
+      const i = S ? SETS.findIndex(x => x.id === S.favor) : 2;
+      if (i < 0) cur += dt * 0.6; else { let d = -(i / 8 * TAU) - cur; d = Math.atan2(Math.sin(d), Math.cos(d)); cur += d * Math.min(1, dt * 5 + 0.02) + Math.sin(t * 9) * 0.004; }
+      n.rotation.y = cur; gems.forEach((m, j) => { m.emissiveIntensity = j === i ? 1.3 : 0.08; }); s.material.opacity = i < 0 ? 0.1 : 0.3;
+    };
+} },
+{ id: 'starPostbox', name: 'Star postbox', set: 'wayfarer', rar: 3, sz: 0.8,
+  power: 'Stardust arrives twice as fast while you are away.', build(g) {
+    add(g, cyl(0.19, 0.2, 0.06, 10), M(C.dark), [0, 0.03, 0]); add(g, cyl(0.16, 0.18, 0.6, 10), M(C.coral), [0, 0.33, 0]); add(g, dome(0.16, 10), M(C.coral), [0, 0.63, 0]); add(g, cyl(0.165, 0.165, 0.03, 10), M(C.cream), [0, 0.62, 0]);
+    add(g, box(0.16, 0.025, 0.02), M(C.ink), [0, 0.52, 0.16]);
+    const em = grp(g, 0, 0.32, 0.178); em.scale.set(0.55, 0.55, 0.2); star5(em, basicM('#ffd86a'), 0.07);
+    const fl = grp(g, 0.17, 0.42, 0); add(fl, box(0.02, 0.2, 0.02), M(C.gold), [0, 0.1, 0]); add(fl, box(0.02, 0.07, 0.1), M(C.gold), [0, 0.19, 0.04]);
+    const letters = []; for (let i = 0; i < 3; i++) letters.push(add(g, box(0.1, 0.065, 0.008), M(C.cream), [0, 1, 0]));
+    const s = glow(g, '#ffd27a', 1.3, 0, 0.55, 0.1);
+    return (night, t, dt, e) => {
+      fl.rotation.x = -0.5 + Math.sin(t * 2 + e.ph) * 0.25;
+      letters.forEach((m, i) => { const k = (t * 0.22 + i / 3) % 1, a = i * 2.2 + 0.8, u = eOutCubic(k); m.position.set(lerp(Math.cos(a) * 0.7, 0, u), lerp(1.35, 0.52, u) + Math.sin(k * P) * 0.15, lerp(Math.sin(a) * 0.5 + 0.3, 0.17, u)); m.rotation.set(k * 5, k * 7 + i, 0); m.scale.setScalar(k > 0.9 ? (1 - k) * 10 : Math.min(1, k * 8)); });
+      s.material.opacity = 0.16 + 0.08 * Math.sin(t * 2);
+    };
+} },
+{ id: 'lighthouse', name: 'Little lighthouse', set: 'wayfarer', rar: 4, night: 1, sz: 1.75,
+  power: 'Travelers arrive twice as often, and two more can visit at once.', build(g0) {
+    const g = grp(g0); g.scale.setScalar(1.3);
+    add(g, cyl(0.21, 0.25, 0.12, 8), M(C.stone2), [0, 0.06, 0]); add(g, cyl(0.13, 0.185, 0.7, 8), M(C.cream), [0, 0.47, 0]);
+    add(g, cyl(0.168, 0.176, 0.1, 8), M(C.coral), [0, 0.3, 0]); add(g, cyl(0.148, 0.156, 0.1, 8), M(C.coral), [0, 0.58, 0]); add(g, cyl(0.18, 0.18, 0.03, 8), M(C.dark), [0, 0.835, 0]);
+    add(g, box(0.07, 0.12, 0.02), M(C.dark), [0, 0.18, 0.19]);
+    const lm = glowM('#fff3c4', '#ffe08a'); add(g, cyl(0.09, 0.09, 0.14, 8), lm, [0, 0.92, 0]); add(g, cone(0.14, 0.15, 8), M(C.coral), [0, 1.065, 0]); add(g, ico(0.025), M(C.gold), [0, 1.15, 0]);
+    const beams = grp(g, 0, 0.92, 0);
+    const bg = G('beam', () => { const c = new T.ConeGeometry(0.5, 3.6, 14, 1, true); c.translate(0, -1.8, 0); c.rotateZ(P / 2); return c; });
+    const bm = addM('#ffe9a8', 0), b1 = new T.Mesh(bg, bm), b2 = new T.Mesh(bg, bm); b2.rotation.y = P; beams.add(b1, b2);
+    const s = glow(g, '#ffe08a', 2, 0, 0.92, 0);
+    return (night, t, dt, e) => { beams.rotation.y = t * 0.7 + e.ph; bm.opacity = 0.03 + night * 0.15; lm.emissiveIntensity = 0.3 + night * 1.2; s.material.opacity = 0.15 + night * 0.65; };
+} },
+
+/* ---------- Stone garden ---------- */
+{ id: 'gravel', name: 'Raked gravel tile', set: 'stone', rar: 1, ground: 1, top: '#ebe5d8', top2: '#e4ddcd',
+  deco(g) { [-0.3, -0.1, 0.1, 0.3].forEach(z => add(g, box(0.9, 0.012, 0.035), M('#d3cab7'), [0, 0.004, z]).castShadow = false); } },
+{ id: 'boulder', name: 'Boulder', set: 'stone', rar: 1, sz: 0.45, build(g) {
+    add(g, ico(0.29), M(C.stone2), [-0.04, 0.17, 0], [0.4, 0.7, 0.2], [1, 0.72, 0.9]); add(g, ico(0.15), M(C.stone), [0.27, 0.09, 0.14], [1, 0.3, 0], [1, 0.7, 1]);
+} },
+{ id: 'steppingStones', name: 'Stepping stones', set: 'stone', rar: 1, sz: 0.22, build(g) {
+    [[-0.22, -0.18, 0.3], [0.05, 0.05, 1.2], [0.26, 0.27, 2.2]].forEach(([x, z, r], i) => add(g, cyl(0.17, 0.19, 0.05, 7), M(i % 2 ? C.stone : C.stone2), [x, 0.025, z], [0, r, 0], [1, 1, 0.85]));
+} },
+{ id: 'bamboo', name: 'Bamboo', set: 'stone', rar: 1, sz: 1.15, build(g) {
+    [[0, 0, 1.05], [0.15, 0.1, 0.85], [-0.14, 0.08, 0.95], [0.06, -0.16, 0.7], [-0.1, -0.12, 0.8]].forEach(([x, z, h], i) => {
+      add(g, cyl(0.03, 0.035, h, 6), M('#9ad48f'), [x, h / 2, z]); [0.33, 0.66].forEach(k => add(g, cyl(0.037, 0.037, 0.016, 6), M('#7fbd78'), [x, h * k, z]));
+      const p = grp(g, x, h, z); p.rotation.order = 'YXZ'; p.rotation.y = i * 1.9; p.rotation.x = 1.0; add(p, cone(0.035, 0.22, 4), M('#7fbd78'), [0, 0.11, 0], null, [1, 1, 0.3]);
+      const q = grp(g, x, h - 0.04, z); q.rotation.order = 'YXZ'; q.rotation.y = i * 1.9 + 2.6; q.rotation.x = 1.2; add(q, cone(0.03, 0.18, 4), M('#9ad48f'), [0, 0.09, 0], null, [1, 1, 0.3]);
+    });
+} },
+{ id: 'stoneLantern', name: 'Stone lantern', set: 'stone', rar: 1, night: 1, sz: 0.8, build(g) {
+    add(g, cyl(0.2, 0.22, 0.06, 6), M(C.stone2), [0, 0.03, 0]); add(g, cyl(0.07, 0.09, 0.3, 6), M(C.stone), [0, 0.21, 0]); add(g, cyl(0.17, 0.12, 0.05, 6), M(C.stone2), [0, 0.385, 0]);
+    const lm = glowM('#f2ead8', '#ffcf70'); add(g, box(0.2, 0.16, 0.2), lm, [0, 0.49, 0]); add(g, cone(0.27, 0.16, 6), M(C.stone2), [0, 0.65, 0]); add(g, ico(0.04), M(C.stone), [0, 0.75, 0]);
+    const s = glow(g, '#ffcf70', 1.4, 0, 0.49, 0), p = pool(g, '#ffcf70', 1.1);
+    return night => { lm.emissiveIntensity = night * 0.95; s.material.opacity = night * 0.6; p.material.opacity = night * 0.35; };
+} },
+{ id: 'bonsai', name: 'Bonsai', set: 'stone', rar: 1, sz: 0.6, build(g) {
+    add(g, box(0.3, 0.12, 0.22), M('#b9705e'), [0, 0.06, 0]); add(g, box(0.33, 0.03, 0.25), M('#a56150'), [0, 0.125, 0]);
+    add(g, cyl(0.03, 0.045, 0.22, 5), M(C.trunk), [0.03, 0.23, 0], [0, 0, 0.45]); add(g, cyl(0.022, 0.03, 0.2, 5), M(C.trunk), [-0.08, 0.38, 0], [0, 0, -0.75]);
+    add(g, ico(0.13, 1), M(C.pine), [0.1, 0.33, 0.02], null, [1.2, 0.45, 1]); add(g, ico(0.12, 1), M('#5cab97'), [-0.17, 0.44, 0.02], null, [1.2, 0.45, 1]); add(g, ico(0.1, 1), M(C.pine), [-0.02, 0.52, -0.03], null, [1.2, 0.45, 1]);
+} },
+{ id: 'mossRock', name: 'Moss rock', set: 'stone', rar: 1, sz: 0.45, build(g) {
+    add(g, ico(0.27), M(C.stone), [0, 0.16, 0], [0.2, 1.1, 0], [1.1, 0.7, 1]); add(g, ico(0.2, 1), M(C.leaf), [0.01, 0.28, 0], null, [1.1, 0.35, 1]); add(g, ico(0.03), M(C.white), [0.08, 0.36, 0.06], null, [1, 0.5, 1]);
+} },
+{ id: 'maple', name: 'Maple', set: 'stone', rar: 2, sz: 1.2, build(g) {
+    add(g, cyl(0.06, 0.09, 0.5), M('#6b4d57'), [0, 0.25, 0]);
+    [[0, 0.84, 0, 0.36, '#f08a5d'], [0.24, 0.68, 0.1, 0.24, '#f4a66b'], [-0.22, 0.7, -0.06, 0.23, '#e86f5a'], [0.02, 1.05, -0.06, 0.18, '#f4a66b']].forEach(([x, y, z, r, c]) => add(g, ico(r, 1), M(c), [x, y, z]));
+    [[0.34, 0.18], [-0.3, 0.28], [0.12, -0.38], [-0.38, -0.12], [0.4, -0.22]].forEach(([x, z], i) => add(g, box(0.07, 0.006, 0.05), M(i % 2 ? '#f08a5d' : '#f4a66b'), [x, 0.006, z], [0, i, 0]));
+} },
+{ id: 'shishi', name: 'Deer scarer', set: 'stone', rar: 2, sz: 0.7, build(g) {
+    add(g, cyl(0.19, 0.14, 0.12, 8), M(C.stone), [0.2, 0.06, 0]); add(g, cyl(0.15, 0.15, 0.01, 8), M('#7fd0e0'), [0.2, 0.115, 0]);
+    add(g, cyl(0.02, 0.02, 0.4, 5), M('#7fbd78'), [-0.1, 0.2, 0.08]); add(g, cyl(0.02, 0.02, 0.4, 5), M('#7fbd78'), [-0.1, 0.2, -0.08]); add(g, box(0.02, 0.02, 0.2), M(C.wood), [-0.1, 0.36, 0]);
+    add(g, cyl(0.025, 0.025, 0.62, 5), M('#7fbd78'), [-0.36, 0.31, 0]); add(g, cyl(0.018, 0.018, 0.26, 5), M('#9ad48f'), [-0.26, 0.58, 0], [0, 0, -1.1]);
+    const tube = grp(g, -0.1, 0.36, 0); add(tube, cyl(0.036, 0.036, 0.5, 6), M('#9ad48f'), [0.08, 0, 0], [0, 0, P / 2]);
+    return (night, t, dt, e) => { const k = (t * 0.2 + e.ph) % 1; tube.rotation.z = k < 0.85 ? lerp(0.32, -0.3, k / 0.85) : lerp(-0.3, 0.32, eOutCubic((k - 0.85) / 0.15)); };
+} },
+{ id: 'zenBridge', name: 'Arched bridge', set: 'stone', rar: 2, sz: 0.4, build(g) {
+    add(g, torus(0.42, 0.05, 4, 12, P), M('#e9705f'), [0, 0.01, 0], null, [1, 0.45, 5]);
+    [0.25, -0.25].forEach(z => { add(g, torus(0.42, 0.018, 4, 12, P), M('#b94c44'), [0, 0.1, z], null, [1, 0.5, 1]); [0.42, -0.42].forEach(x => { add(g, cyl(0.025, 0.025, 0.22, 5), M('#b94c44'), [x, 0.11, z]); add(g, ico(0.03), M(C.gold), [x, 0.23, z]); }); });
+} },
+{ id: 'singingBowl', name: 'Singing bowl', set: 'stone', rar: 3, sz: 0.5,
+  power: 'Ring it to gather every bit of stardust on the island at once.',
+  actLabel: e => (e.st.cd > 0 ? 'Still ringing' : 'Ring'), actReady: e => !(e.st.cd > 0),
+  act(e) { e.st.cd = 5; e.st.ring = 1; ringBowl(e); },
+  tick(e, dt) { if (e.st.cd > 0) e.st.cd -= dt; if (e.st.ring > 0) e.st.ring = Math.max(0, e.st.ring - dt * 0.4); },
+  build(g) {
+    add(g, ico(0.24, 1), M(C.coral), [0, 0.06, 0], null, [1.2, 0.3, 1.2]);
+    const bm = matCache.bowl || (matCache.bowl = new T.MeshStandardMaterial({ color: col(C.brass), side: T.DoubleSide, flatShading: true, metalness: 0.35, roughness: 0.45 }));
+    const bowl = grp(g, 0, 0.22, 0); add(bowl, G('bowl', () => new T.CylinderGeometry(0.27, 0.17, 0.2, 14, 1, true)), bm); add(bowl, cyl(0.17, 0.17, 0.02, 14), bm, [0, -0.095, 0]);
+    add(g, cyl(0.02, 0.02, 0.4, 6), M(C.wood), [0.22, 0.36, 0.1], [0, 0, 1.1]); add(g, ico(0.04), M(C.cream), [0.04, 0.45, 0.1]);
+    const rm = [0, 1, 2].map(() => addM('#ffd98a', 0)), rings = rm.map(m => add(g, torus(0.3, 0.012, 4, 26), m, [0, 0.34, 0], [P / 2, 0, 0]));
+    const s = glow(g, '#ffd98a', 1.6, 0, 0.3, 0);
+    return (night, t, dt, e) => {
+      const r = e.st.ring || 0;
+      rings.forEach((m, j) => { const k = (t * (0.22 + r * 0.9) + j / 3) % 1; m.scale.setScalar(1 + k * (1.6 + r * 9)); rm[j].opacity = (1 - k) * (0.22 + r * 0.6); });
+      bowl.scale.setScalar(1 + Math.sin(t * 40) * 0.012 * r); s.material.opacity = 0.14 + r * 0.6;
+    };
+} },
+{ id: 'torii', name: 'Vermilion gate', set: 'stone', rar: 3, sz: 1.15,
+  power: 'Golden travelers come three times as often.', build(g) {
+    [0.3, -0.3].forEach(x => { add(g, cyl(0.045, 0.055, 0.95, 8), M('#e4604f'), [x, 0.475, 0]); add(g, cyl(0.07, 0.075, 0.08, 8), M(C.ink), [x, 0.04, 0]); });
+    add(g, box(0.95, 0.07, 0.11), M('#e4604f'), [0, 0.97, 0]); add(g, box(1.04, 0.04, 0.15), M(C.ink), [0, 1.025, 0]); add(g, box(0.72, 0.05, 0.07), M('#e4604f'), [0, 0.78, 0]); add(g, box(0.08, 0.14, 0.03), M(C.gold), [0, 0.875, 0.03]);
+    const lm = glowM('#ffd27a', '#ffb44a'); add(g, cyl(0.004, 0.004, 0.1, 4), M(C.ink), [0, 0.71, 0]); add(g, ico(0.06, 1), lm, [0, 0.62, 0], null, [0.85, 1, 0.85]);
+    const sp = []; for (let i = 0; i < 5; i++) { const m = add(g, ico(0.022), basicM('#ffe08a'), [0, 0.4, 0]); m.castShadow = false; sp.push(m); }
+    const s = glow(g, '#ffcf70', 1.5, 0, 0.6, 0);
+    return (night, t, dt, e) => {
+      lm.emissiveIntensity = 0.3 + night; s.material.opacity = 0.15 + night * 0.5;
+      sp.forEach((m, i) => { const k = (t * 0.28 + i / 5) % 1; m.position.set(Math.sin(i * 2.3) * 0.16, 0.25 + 0.3 * Math.sin(k * P) + (i % 2) * 0.15, lerp(-0.55, 0.55, k)); m.scale.setScalar(Math.sin(k * P)); });
+    };
+} },
+{ id: 'sunMoonDial', name: 'Sun-and-moon dial', set: 'stone', rar: 4, sz: 1.45,
+  power: 'Turn it to bring night or day whenever you like.',
+  actLabel: () => (nightG > 0.5 ? 'Bring day' : 'Bring night'), actReady: () => !todGlide, act(e) { flipDay(); e.squash = 0.6; },
+  build(g) {
+    add(g, cyl(0.3, 0.36, 0.14, 10), M(C.stone2), [0, 0.07, 0]); add(g, cyl(0.22, 0.26, 0.1, 10), M(C.stone), [0, 0.19, 0]); add(g, cyl(0.03, 0.045, 0.3, 6), M(C.brass), [0, 0.39, 0]);
+    const w = grp(g, 0, 0.95, 0);
+    add(w, torus(0.44, 0.032, 5, 26), M(C.brass)); add(w, cyl(0.42, 0.42, 0.02, 26), tM('#2d245f', 0.6), null, [P / 2, 0, 0]);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; add(w, box(0.02, 0.06, 0.05), M(C.gold), [Math.cos(a) * 0.44, Math.sin(a) * 0.44, 0], [0, 0, a - P / 2]); }
+    const sm = glowM('#ffd27a', '#ffc04a'), mm = glowM('#eee9ff', '#bcd3ff');
+    const sg = grp(w, 0, 0.25, 0); add(sg, ico(0.09, 1), sm); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; add(sg, cone(0.025, 0.07, 4), sm, [Math.cos(a) * 0.14, Math.sin(a) * 0.14, 0], [0, 0, a - P / 2]); }
+    const mg = grp(w, 0, -0.25, 0); add(mg, ico(0.1, 1), mm); add(mg, ico(0.085, 1), M('#2d245f'), [0.05, 0.03, 0.03]);
+    const s1 = glow(w, '#ffc04a', 1.4, 0, 0.25, 0), s2 = glow(w, '#bcd3ff', 1.4, 0, -0.25, 0);
+    let ang = 0;
+    return (night, t, dt, e) => {
+      const n = e.thumb ? 0 : nightG; ang += (n * P - ang) * Math.min(1, dt * 4 + 0.02); w.rotation.z = ang; sg.rotation.z = t * 0.5; mg.rotation.z = -ang; w.rotation.y = Math.sin(t * 0.4) * 0.15;
+      sm.emissiveIntensity = 0.35 + (1 - n) * 0.9; mm.emissiveIntensity = 0.15 + n * 1.1; s1.material.opacity = 0.1 + (1 - n) * 0.5; s2.material.opacity = 0.05 + n * 0.6;
+    };
+} },
+
+/* ---------- Stargazer ---------- */
+{ id: 'slate', name: 'Starry slate tile', set: 'stargazer', rar: 1, ground: 1, top: '#5e5596', top2: '#57508e',
+  deco(g, rnd) { for (let i = 0; i < 5; i++) add(g, ico(0.02), basicM('#ffe9a8'), [rnd() * 0.8 - 0.4, 0.004, rnd() * 0.8 - 0.4], null, [1, 0.3, 1]).castShadow = false; } },
+{ id: 'craterRock', name: 'Crater rock', set: 'stargazer', rar: 1, sz: 0.4, build(g) {
+    add(g, ico(0.3, 1), M(C.stone2), [0, 0.15, 0], null, [1.1, 0.6, 1]);
+    [[0.05, 0.31, 0.05, 0.09], [-0.14, 0.27, -0.06, 0.06], [0.16, 0.25, -0.12, 0.05]].forEach(([x, y, z, r]) => add(g, ico(r), M('#847aa8'), [x, y, z], null, [1, 0.3, 1]));
+} },
+{ id: 'antenna', name: 'Antenna', set: 'stargazer', rar: 1, sz: 1.0, build(g) {
+    for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; add(g, cyl(0.012, 0.012, 0.32, 4), M(C.dark), [Math.cos(a) * 0.09, 0.14, Math.sin(a) * 0.09], [Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6]); }
+    add(g, cyl(0.015, 0.02, 0.8), M(C.dark), [0, 0.5, 0]); add(g, box(0.26, 0.012, 0.012), M(C.dark), [0, 0.86, 0]); add(g, box(0.18, 0.012, 0.012), M(C.dark), [0, 0.78, 0]);
+    add(g, cone(0.11, 0.06, 10), M(C.cream), [0, 0.62, 0.05], [-2.0, 0, 0]);
+    const tip = add(g, ico(0.028), basicM('#ff7a6b'), [0, 0.92, 0]);
+    return (night, t, dt, e) => { tip.scale.setScalar(Math.sin(t * 3 + e.ph) > 0.3 ? 1 : 0.35); };
+} },
+{ id: 'starJar', name: 'Star in a jar', set: 'stargazer', rar: 1, night: 1, sz: 0.35, build(g) {
+    add(g, cyl(0.11, 0.11, 0.22, 8), tM('#d5ecff', 0.38), [0, 0.11, 0]); add(g, cyl(0.08, 0.08, 0.035, 8), M(C.wood), [0, 0.235, 0]);
+    const sm = glowM('#ffe08a', '#ffd04a'), st = grp(g, 0, 0.11, 0); star5(st, sm, 0.033);
+    const s = glow(g, '#ffd86a', 1.0, 0, 0.11, 0);
+    return (night, t, dt, e) => { st.rotation.y = t * 1.1 + e.ph; st.position.y = 0.11 + Math.sin(t * 1.7 + e.ph) * 0.02; sm.emissiveIntensity = 0.3 + night; s.material.opacity = 0.1 + night * 0.55; };
+} },
+{ id: 'toyRocket', name: 'Toy rocket', set: 'stargazer', rar: 1, sz: 0.85, build(g) {
+    add(g, cyl(0.1, 0.12, 0.42, 8), M(C.cream), [0, 0.36, 0]); add(g, cone(0.1, 0.2, 8), M(C.coral), [0, 0.67, 0]); add(g, cyl(0.06, 0.08, 0.06, 8), M(C.dark), [0, 0.12, 0]);
+    for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; add(g, box(0.16, 0.2, 0.03), M(C.coral), [Math.cos(a) * 0.14, 0.14, Math.sin(a) * 0.14], [0, -a, 0]); }
+    add(g, ico(0.045), M(C.mint), [0, 0.43, 0.095], null, [1, 1, 0.4]); add(g, cyl(0.103, 0.113, 0.03, 8), M(C.coral), [0, 0.25, 0]);
+} },
+{ id: 'globe', name: 'Planet globe', set: 'stargazer', rar: 1, sz: 0.7, build(g) {
+    add(g, cyl(0.14, 0.16, 0.05, 8), M(C.dark), [0, 0.025, 0]); add(g, cyl(0.02, 0.02, 0.2), M(C.brass), [0, 0.15, 0]);
+    const tilt = grp(g, 0, 0.44, 0); tilt.rotation.z = 0.4; const pl = grp(tilt);
+    add(pl, ico(0.17, 1), M(C.blue)); [[0.1, 0.09, 0.08], [-0.12, -0.02, 0.1], [0.02, -0.1, -0.13], [-0.05, 0.13, -0.08]].forEach(p => add(pl, ico(0.07), M(C.mint), p, null, [1, 1, 1]));
+    add(tilt, torus(0.26, 0.016, 4, 22), M(C.gold), null, [P / 2, 0, 0]);
+    return (night, t, dt, e) => { pl.rotation.y = t * 0.5 + e.ph; };
+} },
+{ id: 'moonRock', name: 'Moon rock', set: 'stargazer', rar: 1, night: 1, sz: 0.4, build(g) {
+    const mm = glowM('#d6cff0', '#bcd3ff'); add(g, ico(0.24, 1), mm, [0, 0.14, 0], [0.3, 0.2, 0], [1, 0.8, 1]);
+    [[0.08, 0.31, 0.04, 0.06], [-0.1, 0.27, 0.08, 0.045], [0.02, 0.26, -0.14, 0.05]].forEach(([x, y, z, r]) => add(g, ico(r), M('#a79dd0'), [x, y, z], null, [1, 0.3, 1]));
+    const s = glow(g, '#bcd3ff', 1.2, 0, 0.18, 0), p = pool(g, '#bcd3ff', 0.9);
+    return night => { mm.emissiveIntensity = night * 0.32; s.material.opacity = night * 0.45; p.material.opacity = night * 0.3; };
+} },
+{ id: 'orrery', name: 'Orrery', set: 'stargazer', rar: 2, sz: 0.7, build(g) {
+    add(g, cyl(0.18, 0.2, 0.06, 8), M(C.dark), [0, 0.03, 0]); add(g, cyl(0.02, 0.025, 0.46), M(C.brass), [0, 0.28, 0]); add(g, ico(0.075, 1), basicM('#ffd86a'), [0, 0.56, 0]);
+    const arms = [[0.2, 0.5, C.coral, 0.036, 1.4], [0.31, 0.46, C.blue, 0.048, 0.8], [0.41, 0.54, C.mint, 0.03, 0.5]].map(([L, y, c, r, sp]) => { const a = grp(g, 0, y, 0); add(a, box(L, 0.01, 0.01), M(C.brass), [L / 2, 0, 0]); add(a, ico(r, 1), M(c), [L, 0, 0]); return { a, sp }; });
+    const s = glow(g, '#ffd86a', 0.9, 0, 0.56, 0); s.material.opacity = 0.45;
+    return (night, t, dt, e) => arms.forEach(({ a, sp }, i) => { a.rotation.y = t * sp + i * 2 + e.ph; });
+} },
+{ id: 'satDish', name: 'Listening dish', set: 'stargazer', rar: 2, sz: 0.8, build(g) {
+    add(g, box(0.3, 0.1, 0.3), M(C.stone2), [0, 0.05, 0]); add(g, cyl(0.04, 0.05, 0.26), M(C.dark), [0, 0.23, 0]);
+    const h = grp(g, 0, 0.42, 0), d = grp(h); d.rotation.x = -0.75;
+    const dm = matCache.dish || (matCache.dish = new T.MeshStandardMaterial({ color: col(C.cream), side: T.DoubleSide, flatShading: true, roughness: 0.8 }));
+    add(d, G('dish', () => new T.ConeGeometry(0.3, 0.14, 12, 1, true)), dm, [0, 0.07, 0], [P, 0, 0]); add(d, cyl(0.008, 0.008, 0.24, 4), M(C.dark), [0, 0.12, 0]); add(d, ico(0.03), M(C.coral), [0, 0.25, 0]);
+    return (night, t, dt, e) => { h.rotation.y = Math.sin(t * 0.4 + e.ph) * 1.3; };
+} },
+{ id: 'meteor', name: 'Meteor', set: 'stargazer', rar: 2, night: 1, sz: 0.45, build(g) {
+    add(g, cyl(0.42, 0.42, 0.008, 10), tM('#4a3d6b', 0.4), [0, 0.008, 0]); add(g, ico(0.27), M('#4a4266'), [0, 0.16, 0], [0.5, 0.3, 0.2], [1.1, 0.8, 1]);
+    const em = glowM('#ff9d6b', '#ff7a3c'); [[0.14, 0.3, 0.08], [-0.16, 0.22, 0.12], [0.02, 0.2, -0.24], [0.22, 0.14, -0.1], [-0.05, 0.36, -0.02], [-0.2, 0.12, -0.14]].forEach((p, i) => add(g, ico(0.055), em, p, [i, i * 2, 0]));
+    const s = glow(g, '#ff8a4c', 1.3, 0, 0.2, 0), p = pool(g, '#ff8a4c', 0.9);
+    return (night, t, dt, e) => { const b = 0.8 + 0.2 * Math.sin(t * 2.3 + e.ph); em.emissiveIntensity = (0.3 + night * 0.9) * b; s.material.opacity = (0.08 + night * 0.5) * b; p.material.opacity = night * 0.3; };
+} },
+{ id: 'starWell', name: 'Star well', set: 'stargazer', rar: 3, sz: 1.0,
+  power: 'Fills with stardust on its own. Scoop it out whenever you like.',
+  actLabel: e => 'Scoop ' + Math.floor(e.st.fill || 0), actReady: e => (e.st.fill || 0) >= 1,
+  act(e) { scoopWell(e); }, tick(e, dt) { e.st.fill = Math.min(40, (e.st.fill || 0) + dt / 8); },
+  build(g) {
+    add(g, cyl(0.3, 0.33, 0.26, 10), M(C.stone), [0, 0.13, 0]); add(g, torus(0.29, 0.045, 5, 12), M(C.stone2), [0, 0.26, 0], [P / 2, 0, 0]);
+    const lm = glowM('#ffe9a8', '#ffd04a'), liq = add(g, cyl(0.25, 0.25, 0.02, 10), lm, [0, 0.12, 0]);
+    add(g, cyl(0.02, 0.02, 0.52, 5), M(C.wood), [0.27, 0.5, 0]); add(g, cyl(0.02, 0.02, 0.52, 5), M(C.wood), [-0.27, 0.5, 0]); add(g, box(0.6, 0.03, 0.03), M(C.wood), [0, 0.74, 0]);
+    add(g, cone(0.42, 0.2, 4), M(C.coral), [0, 0.87, 0], [0, P / 4, 0], [1, 1, 0.7]); add(g, cyl(0.004, 0.004, 0.2, 4), M(C.cream), [0, 0.64, 0]); add(g, cyl(0.05, 0.04, 0.07, 6), M(C.wood2), [0, 0.52, 0]);
+    const sp = []; for (let i = 0; i < 6; i++) { const m = add(g, ico(0.022), basicM('#fff3b0'), [0, 0.3, 0]); m.castShadow = false; sp.push(m); }
+    const s = glow(g, '#ffd86a', 1.8, 0, 0.3, 0), p = pool(g, '#ffd86a', 1.2);
+    return (night, t, dt, e) => {
+      const f = (e.thumb ? 30 : e.st.fill || 0) / 40; liq.position.y = 0.08 + f * 0.17; lm.emissiveIntensity = 0.25 + f * 1.3;
+      sp.forEach((m, i) => { const k = (t * 0.4 + i / 6) % 1, a = i * 2.4; m.position.set(Math.cos(a) * 0.14, liq.position.y + k * 0.5, Math.sin(a) * 0.14); m.scale.setScalar(0.001 + Math.sin(k * P) * (0.25 + f)); });
+      s.material.opacity = 0.12 + f * 0.55; p.material.opacity = f * (0.12 + night * 0.25);
+    };
+} },
+{ id: 'wishLantern', name: 'Wish lantern', set: 'stargazer', rar: 3, sz: 1.25,
+  power: 'Capsules are twice as likely to hold something you have not found.', build(g) {
+    add(g, ico(0.1), M(C.stone2), [0, 0.04, 0], null, [1.2, 0.5, 1]);
+    const sway = grp(g, 0, 0.06, 0); add(sway, cyl(0.004, 0.004, 0.74, 4), M(C.cream), [0, 0.37, 0]);
+    const L = grp(sway, 0, 0.92, 0), lm = glowM('#fff0d0', '#ffb45a');
+    add(L, cyl(0.16, 0.11, 0.3, 8), lm); add(L, cyl(0.11, 0.16, 0.03, 8), M(C.coral), [0, 0.165, 0]); add(L, torus(0.11, 0.012, 4, 12), M(C.coral), [0, -0.15, 0], [P / 2, 0, 0]); add(L, ico(0.03), basicM('#ffe08a'), [0, -0.1, 0]);
+    add(L, box(0.05, 0.09, 0.006), M(C.coral), [0.07, -0.24, 0]); add(L, box(0.05, 0.09, 0.006), M(C.mint), [-0.06, -0.26, 0.02]);
+    const s = glow(sway, '#ffb45a', 2.0, 0, 0.92, 0), p = pool(g, '#ffb45a', 1.3);
+    return (night, t, dt, e) => {
+      sway.rotation.z = Math.sin(t * 0.6 + e.ph) * 0.07; sway.rotation.x = Math.cos(t * 0.45 + e.ph) * 0.05; L.position.y = 0.92 + Math.sin(t * 0.9 + e.ph) * 0.04;
+      const f = 0.9 + 0.1 * Math.sin(t * 8); lm.emissiveIntensity = (0.75 + night * 0.6) * f; s.material.opacity = (0.3 + night * 0.45) * f; p.material.opacity = night * 0.35;
+    };
+} },
+{ id: 'cometCatcher', name: 'Comet catcher', set: 'stargazer', rar: 4, sz: 1.5,
+  power: 'Every two and a half minutes it pulls down a comet, and a free capsule with it.',
+  tick(e, dt) { e.st.charge = (e.st.charge == null ? 0.7 : e.st.charge) + dt / 150; if (e.st.charge >= 1) { e.st.charge = 0; cometEvent(e); } },
+  build(g) {
+    add(g, cyl(0.36, 0.4, 0.42, 10), M(C.cream), [0, 0.21, 0]); add(g, cyl(0.385, 0.385, 0.04, 10), M(C.dark), [0, 0.43, 0]); add(g, dome(0.36, 10), M('#b9a2f2'), [0, 0.45, 0]);
+    add(g, box(0.1, 0.34, 0.3), M(C.ink), [0, 0.62, 0.2], [-0.75, 0, 0]); add(g, box(0.12, 0.2, 0.02), M(C.dark), [0, 0.1, 0.39]);
+    const lights = []; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.4, m = glowM('#fff3c4', '#ffd04a'); add(g, ico(0.03), m, [Math.cos(a) * 0.395, 0.43, Math.sin(a) * 0.395]); lights.push(m); }
+    const arm = grp(g, 0, 0.72, 0), tilt = grp(arm); tilt.rotation.z = -0.55;
+    add(tilt, cyl(0.016, 0.022, 0.6, 5), M(C.brass), [0, 0.3, 0]); add(tilt, torus(0.26, 0.022, 5, 22), M(C.gold), [0, 0.62, 0], [P / 2, 0, 0]);
+    const nm = addM('#bcd3ff', 0.2); add(tilt, cyl(0.25, 0.25, 0.004, 22), nm, [0, 0.62, 0]);
+    const sp = []; for (let i = 0; i < 4; i++) { const m = add(tilt, ico(0.022), basicM('#ffffff'), [0, 0.62, 0]); m.castShadow = false; sp.push(m); }
+    const s = glow(tilt, '#bcd3ff', 1.6, 0, 0.62, 0);
+    return (night, t, dt, e) => {
+      const c = e.thumb ? 0.75 : e.st.charge || 0;
+      lights.forEach((m, i) => { m.emissiveIntensity = i / 8 < c ? 1.3 : 0.04; }); arm.rotation.y = t * 0.3 + e.ph; nm.opacity = 0.1 + c * 0.4; s.material.opacity = 0.1 + c * 0.55;
+      sp.forEach((m, i) => { const a = t * 2 + i / 4 * TAU; m.position.set(Math.cos(a) * 0.26, 0.62 + Math.sin(t * 3 + i) * 0.04, Math.sin(a) * 0.26); m.scale.setScalar(c * (0.6 + 0.4 * Math.sin(t * 6 + i))); });
+    };
+} },
+
+/* ---------- Fairground ---------- */
+{ id: 'checker', name: 'Checker tile', set: 'fair', rar: 1, ground: 1, top: '#f6c9d8', top2: '#fdf0e2' },
+{ id: 'balloons', name: 'Balloon bunch', set: 'fair', rar: 1, sz: 1.15, build(g) {
+    add(g, box(0.12, 0.08, 0.12), M(C.dark), [0, 0.04, 0]);
+    const ps = [[-0.28, 0.8, C.coral], [0, 0.95, C.gold], [0.26, 0.72, C.mint]].map(([rz, L, c]) => { const p = grp(g, 0, 0.08, 0); p.rotation.z = rz; add(p, cyl(0.004, 0.004, L, 4), M(C.cream), [0, L / 2, 0]); add(p, ico(0.14, 1), M(c), [0, L + 0.12, 0], null, [1, 1.2, 1]); return { p, rz }; });
+    return (night, t, dt, e) => ps.forEach(({ p, rz }, i) => { p.rotation.z = rz + Math.sin(t * 1.1 + i * 1.7 + e.ph) * 0.07; p.rotation.x = Math.cos(t * 0.9 + i + e.ph) * 0.06; });
+} },
+{ id: 'bunting', name: 'Bunting', set: 'fair', rar: 1, sz: 0.9, build(g) {
+    [0.42, -0.42].forEach(x => { add(g, cyl(0.02, 0.025, 0.85), M(C.cream), [x, 0.425, 0]); add(g, ico(0.03), M(C.gold), [x, 0.87, 0]); });
+    add(g, box(0.84, 0.008, 0.008), M(C.ink), [0, 0.8, 0]);
+    const fl = [C.coral, C.gold, C.mint, C.lilac, C.coral].map((c, i) => { const p = grp(g, -0.3 + i * 0.15, 0.8, 0); add(p, cone(0.06, 0.14, 3), M(c), [0, -0.07, 0], [P, 0, 0], [1, 1, 0.1]); return p; });
+    return (night, t, dt, e) => fl.forEach((p, i) => { p.rotation.x = Math.sin(t * 2.4 + i * 0.9 + e.ph) * 0.3; });
+} },
+{ id: 'blocks', name: 'Toy blocks', set: 'fair', rar: 1, sz: 0.65, build(g) {
+    add(g, box(0.26, 0.26, 0.26), M(C.coral), [-0.1, 0.13, 0.02], [0, 0.2, 0]); add(g, box(0.24, 0.24, 0.24), M(C.mint), [0.19, 0.12, -0.05], [0, -0.3, 0]);
+    add(g, box(0.22, 0.22, 0.22), M(C.gold), [0.03, 0.37, 0], [0, 0.5, 0]); add(g, cone(0.15, 0.16, 4), M(C.lilac), [0.03, 0.56, 0], [0, 0.5 + P / 4, 0]);
+} },
+{ id: 'rockingHorse', name: 'Rocking horse', set: 'fair', rar: 1, sz: 0.65, build(g) {
+    const r = grp(g, 0, 0.3, 0);
+    [0.1, -0.1].forEach(z => add(r, torus(0.3, 0.02, 4, 10, 1.9), M(C.coral), [0, 0, z], [0, 0, -P / 2 - 0.95]));
+    add(r, box(0.34, 0.14, 0.14), M(C.cream), [0, 0.04, 0]); [[0.12, 0.05], [-0.12, 0.05], [0.12, -0.05], [-0.12, -0.05]].forEach(([x, z]) => add(r, box(0.035, 0.22, 0.035), M(C.cream), [x, -0.12, z]));
+    add(r, box(0.1, 0.2, 0.1), M(C.cream), [0.19, 0.17, 0], [0, 0, -0.4]); add(r, box(0.13, 0.08, 0.09), M(C.cream), [0.27, 0.22, 0]); add(r, box(0.03, 0.18, 0.04), M(C.coral), [0.13, 0.2, 0], [0, 0, -0.4]);
+    add(r, cone(0.03, 0.14, 4), M(C.coral), [-0.2, 0.06, 0], [0, 0, 2]); add(r, box(0.12, 0.03, 0.15), M(C.coral), [-0.02, 0.12, 0]);
+    return (night, t, dt, e) => { r.rotation.z = Math.sin(t * 2 + e.ph) * 0.16; };
+} },
+{ id: 'pinwheel', name: 'Pinwheel', set: 'fair', rar: 1, sz: 0.8, build(g) {
+    add(g, cyl(0.012, 0.015, 0.7), M(C.cream), [0, 0.35, 0]);
+    const h = grp(g, 0, 0.68, 0.03);
+    [C.coral, C.gold, C.mint, C.lilac].forEach((c, i) => { const a = i * P / 2; add(h, cone(0.075, 0.2, 3), M(c), [Math.cos(a) * 0.09, Math.sin(a) * 0.09, 0], [0, 0, a - P / 2 + 0.5], [1, 1, 0.15]); });
+    add(h, ico(0.022), M(C.gold), [0, 0, 0.02]);
+    return (night, t, dt, e) => { h.rotation.z = t * 4 + e.ph; };
+} },
+{ id: 'gumball', name: 'Gumball machine', set: 'fair', rar: 1, sz: 0.7, build(g) {
+    add(g, cyl(0.14, 0.17, 0.2, 8), M(C.coral), [0, 0.1, 0]); add(g, box(0.06, 0.05, 0.02), M(C.ink), [0, 0.09, 0.16]); add(g, cyl(0.11, 0.14, 0.04, 8), M(C.cream), [0, 0.22, 0]);
+    [[0, 0.33, 0, C.gold], [0.07, 0.36, 0.05, C.mint], [-0.07, 0.35, 0.03, C.lilac], [0.02, 0.4, -0.07, C.coral], [-0.03, 0.43, 0.06, C.blue], [0.06, 0.45, -0.02, C.gold], [-0.06, 0.47, -0.05, C.mint]].forEach(([x, y, z, c]) => add(g, ico(0.04), M(c), [x, y, z]));
+    add(g, ico(0.19, 1), tM('#e8f6ff', 0.3), [0, 0.42, 0]); add(g, cyl(0.07, 0.1, 0.04, 8), M(C.coral), [0, 0.62, 0]); add(g, ico(0.03), M(C.gold), [0, 0.66, 0]);
+} },
+{ id: 'kite', name: 'Kite', set: 'fair', rar: 2, sz: 1.4, build(g) {
+    add(g, cone(0.025, 0.07, 4), M(C.wood), [-0.2, 0.035, 0]); add(g, cyl(0.004, 0.004, 1.2, 4), M(C.cream), [0.02, 0.6, 0], [0, 0, -0.38]);
+    const k = grp(g, 0.24, 1.16, 0);
+    add(k, G('kite', () => new T.OctahedronGeometry(0.2)), M(C.coral), null, [0, 0, -0.3], [0.8, 1.15, 0.06]); add(k, box(0.012, 0.44, 0.02), M(C.cream), null, [0, 0, -0.3]);
+    const tl = [C.mint, C.gold, C.mint].map((c, i) => add(k, ico(0.03), M(c), [-0.1 - i * 0.05, -0.28 - i * 0.1, 0], null, [1.4, 0.7, 0.5]));
+    return (night, t, dt, e) => { k.position.set(0.24 + Math.sin(t * 0.8 + e.ph) * 0.05, 1.16 + Math.sin(t * 1.3 + e.ph) * 0.04, 0); k.rotation.z = Math.sin(t * 1.1 + e.ph) * 0.14; tl.forEach((m, i) => { m.position.x = -0.1 - i * 0.05 + Math.sin(t * 3 + i) * 0.03; }); };
+} },
+{ id: 'jackBox', name: 'Jack-in-the-box', set: 'fair', rar: 2, sz: 0.75, build(g) {
+    add(g, box(0.3, 0.26, 0.3), M(C.coral), [0, 0.13, 0]); add(g, box(0.31, 0.04, 0.31), M(C.gold), [0, 0.03, 0]); add(g, box(0.31, 0.03, 0.31), M(C.gold), [0, 0.25, 0]);
+    add(g, cyl(0.012, 0.012, 0.1, 4), M(C.dark), [0.19, 0.14, 0], [0, 0, P / 2]); add(g, ico(0.025), M(C.gold), [0.24, 0.17, 0]);
+    const lid = grp(g, 0, 0.27, -0.15); add(lid, box(0.3, 0.03, 0.3), M(C.coral), [0, 0, 0.15]);
+    const j = grp(g, 0, 0.2, 0); [0, 1, 2, 3].forEach(i => add(j, torus(0.06, 0.012, 4, 10), M(C.cream), [0, 0.03 + i * 0.045, 0], [P / 2, 0, 0]));
+    add(j, ico(0.09, 1), M(C.cream), [0, 0.27, 0]); add(j, cone(0.07, 0.15, 6), M(C.mint), [0, 0.4, 0]); add(j, ico(0.025), M(C.coral), [0, 0.27, 0.09]); add(j, ico(0.025), M(C.gold), [0, 0.48, 0]);
+    return (night, t, dt, e) => { const k = (t * 0.2 + e.ph * 0.1) % 1, up = k < 0.55 ? 0 : Math.sqrt(Math.sin((k - 0.55) / 0.45 * P)); j.position.y = 0.02 + up * 0.26; j.scale.set(1, 0.25 + up * 0.75, 1); j.rotation.z = Math.sin(t * 9) * 0.1 * up; lid.rotation.x = -up * 1.9; };
+} },
+{ id: 'bubbleMachine', name: 'Bubble machine', set: 'fair', rar: 2, sz: 0.9, build(g) {
+    add(g, box(0.3, 0.04, 0.24), M(C.dark), [0, 0.02, 0]); add(g, cyl(0.03, 0.03, 0.16), M(C.dark), [0, 0.11, 0]); add(g, box(0.26, 0.2, 0.2), M(C.mint), [0, 0.28, 0]);
+    add(g, torus(0.06, 0.012, 4, 10), M(C.gold), [0.15, 0.3, 0], [0, P / 2, 0]); add(g, ico(0.03), M(C.coral), [-0.05, 0.4, 0.05]);
+    const bs = []; for (let i = 0; i < 8; i++) bs.push(add(g, ico(0.05, 1), tM('#e3f6ff', 0.4), [0.2, 0.3, 0]));
+    return (night, t, dt, e) => bs.forEach((m, i) => { const k = (t * 0.2 + i / 8) % 1; m.position.set(0.2 + k * 0.22 + Math.sin(i * 1.3) * 0.06, 0.3 + k * 0.95, Math.sin(k * 4 + i) * 0.14 + (i % 3 - 1) * 0.07); m.scale.setScalar((0.35 + k * 1.2) * (k > 0.93 ? (1 - k) / 0.07 : 1) + 0.001); });
+} },
+{ id: 'luckyDie', name: 'Lucky die', set: 'fair', rar: 3, sz: 1.0,
+  power: 'One capsule in six holds a second find.', build(g) {
+    add(g, cyl(0.16, 0.2, 0.1, 8), M(C.dark), [0, 0.05, 0]); add(g, ico(0.16, 1), M(C.coral), [0, 0.12, 0], null, [1.1, 0.3, 1.1]);
+    const d = grp(g, 0, 0.62, 0); add(d, box(0.34, 0.34, 0.34), M(C.cream));
+    const Lp = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [1, 1], [-1, 1], [1, -1], [-1, 0], [1, 0]] };
+    [[[1, 0, 0], [0, 1, 0], [0, 0, 1], 1], [[-1, 0, 0], [0, 1, 0], [0, 0, 1], 6], [[0, 1, 0], [1, 0, 0], [0, 0, 1], 2], [[0, -1, 0], [1, 0, 0], [0, 0, 1], 5], [[0, 0, 1], [1, 0, 0], [0, 1, 0], 3], [[0, 0, -1], [1, 0, 0], [0, 1, 0], 4]].forEach(([n, u, v, c]) => Lp[c].forEach(([a, b]) => {
+      add(d, ico(0.034), basicM('#ec7f72'), [0, 1, 2].map(k => n[k] * 0.172 + u[k] * a * 0.09 + v[k] * b * 0.09), null, [n[0] ? 0.3 : 1, n[1] ? 0.3 : 1, n[2] ? 0.3 : 1]).castShadow = false; }));
+    const sp = []; for (let i = 0; i < 4; i++) { const m = add(g, ico(0.022), basicM('#fff3b0'), [0, 0.6, 0]); m.castShadow = false; sp.push(m); }
+    const s = glow(g, '#ffd86a', 1.8, 0, 0.62, 0);
+    return (night, t, dt, e) => {
+      const fast = e.st && e.st.roll > 0 ? 9 : 1; if (fast > 1) e.st.roll -= dt;
+      d.rotation.x += dt * 0.5 * fast; d.rotation.y += dt * 0.7 * fast; if (e.thumb) d.rotation.set(0.5, 0.7, 0); d.position.y = 0.62 + Math.sin(t * 1.3 + e.ph) * 0.05;
+      sp.forEach((m, i) => { const a = -t * 1.5 + i / 4 * TAU; m.position.set(Math.cos(a) * 0.36, 0.62 + Math.sin(t * 2 + i * 2) * 0.16, Math.sin(a) * 0.36); m.scale.setScalar(0.6 + 0.4 * Math.sin(t * 5 + i)); });
+      s.material.opacity = 0.22 + 0.08 * Math.sin(t * 2) + (fast > 1 ? 0.4 : 0);
+    };
+} },
+{ id: 'prizeBooth', name: 'Prize booth', set: 'fair', rar: 3, sz: 1.3,
+  power: 'Everything you sell is worth twice as much.', build(g) {
+    add(g, box(0.72, 0.36, 0.3), M(C.coral), [0, 0.18, 0.12]); [-0.2, 0, 0.2].forEach(x => add(g, box(0.1, 0.365, 0.305), M(C.cream), [x, 0.18, 0.12]));
+    add(g, box(0.78, 0.03, 0.36), M(C.cream), [0, 0.375, 0.12]); add(g, box(0.72, 0.92, 0.04), M(C.cream), [0, 0.46, -0.2]);
+    [0.35, -0.35].forEach(x => add(g, cyl(0.02, 0.02, 0.95, 5), M(C.wood), [x, 0.475, 0.27]));
+    add(g, box(0.82, 0.04, 0.58), M(C.coral), [0, 0.98, 0.04], [0.18, 0, 0]); [-0.3, -0.1, 0.1, 0.3].forEach(x => add(g, box(0.09, 0.045, 0.585), M(C.cream), [x, 0.98, 0.04], [0.18, 0, 0]));
+    add(g, box(0.6, 0.02, 0.1), M(C.wood), [0, 0.62, -0.14]); add(g, ico(0.06, 1), M(C.mint), [-0.18, 0.69, -0.14]); add(g, ico(0.06, 1), M(C.lilac), [0.18, 0.69, -0.14]);
+    const pz = grp(g, 0, 0.71, -0.14); pz.scale.setScalar(0.6); star5(pz, M(C.gold), 0.07);
+    const bulbs = []; for (let i = 0; i < 7; i++) { const m = glowM('#fff3c4', '#ffc04a'); add(g, ico(0.03), m, [-0.36 + i * 0.12, 0.9, 0.32]); bulbs.push(m); }
+    const top = grp(g, 0, 1.2, -0.05), tm = glowM('#ffd27a', '#ffc04a'); star5(top, tm, 0.08);
+    const s = glow(g, '#ffc04a', 1.6, 0, 1.0, 0.2);
+    return (night, t, dt, e) => { bulbs.forEach((m, i) => { m.emissiveIntensity = (Math.floor(t * 4) + i) % 3 === 0 ? 1.4 : 0.15; }); top.rotation.y = t * 1.2 + e.ph; tm.emissiveIntensity = 0.4 + night * 0.6; s.material.opacity = 0.18 + night * 0.4; };
+} },
+{ id: 'carousel', name: 'Carousel', set: 'fair', rar: 4, size: 2, scale: 1, sz: 2.0,
+  power: 'Play it, and every traveler dances and drops stardust on the beat.',
+  actLabel: e => (e.st.play > 0 ? 'Playing' : e.st.cd > 0 ? 'Winding up' : 'Play'), actReady: e => !(e.st.play > 0) && !(e.st.cd > 0),
+  act(e) { e.st.play = 7; e.st.cd = 40; playCarousel(e); },
+  tick(e, dt) { if (e.st.play > 0) e.st.play -= dt; else if (e.st.cd > 0) e.st.cd -= dt; },
+  build(g) {
+    add(g, cyl(0.93, 0.95, 0.05, 14), M(C.coral), [0, 0.025, 0]); add(g, cyl(0.88, 0.9, 0.1, 14), M(C.cream), [0, 0.09, 0]);
+    add(g, cyl(0.08, 0.1, 1.3, 8), M(C.cream), [0, 0.78, 0]); add(g, cyl(0.19, 0.19, 0.5, 8), M(C.gold), [0, 0.62, 0]);
+    add(g, cyl(1.0, 1.0, 0.09, 14), M(C.cream), [0, 1.36, 0]); add(g, cyl(0.5, 1.0, 0.26, 14), M(C.coral), [0, 1.53, 0]); add(g, cone(0.5, 0.28, 14), M(C.cream), [0, 1.8, 0]); add(g, ico(0.08, 1), M(C.gold), [0, 1.97, 0]);
+    const bulbs = []; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, m = glowM('#fff3c4', '#ffc04a'); add(g, ico(0.04), m, [Math.cos(a) * 1.0, 1.29, Math.sin(a) * 1.0]); bulbs.push(m); }
+    const spin = grp(g), horses = [C.cream, C.pink, C.mint, C.lilac].map((c, i) => {
+      const a = i * P / 2; add(spin, cyl(0.015, 0.015, 1.2, 5), M(C.gold), [Math.cos(a) * 0.6, 0.74, Math.sin(a) * 0.6]);
+      const h = grp(spin, Math.cos(a) * 0.6, 0.5, Math.sin(a) * 0.6); h.rotation.y = P / 2 - a;
+      add(h, box(0.28, 0.13, 0.11), M(c)); add(h, box(0.09, 0.17, 0.09), M(c), [0.16, 0.11, 0], [0, 0, -0.4]); add(h, box(0.11, 0.07, 0.08), M(c), [0.23, 0.16, 0]);
+      [[0.1, 0.04], [-0.1, 0.04], [0.1, -0.04], [-0.1, -0.04]].forEach(([x, z], j) => add(h, box(0.03, 0.16, 0.03), M(c), [x, -0.13, z], [0, 0, j < 2 ? 0.3 : -0.3]));
+      add(h, box(0.03, 0.15, 0.04), M(C.coral), [0.1, 0.14, 0], [0, 0, -0.4]); add(h, box(0.1, 0.03, 0.12), M(C.gold), [-0.02, 0.08, 0]); add(h, cone(0.025, 0.12, 4), M(C.coral), [-0.17, 0.02, 0], [0, 0, 2]);
+      return h;
+    });
+    const s = glow(g, '#ffc04a', 3.4, 0, 1.2, 0), p = pool(g, '#ffc04a', 2.2); let ang = 0;
+    return (night, t, dt, e) => {
+      const play = e.st && e.st.play > 0; ang += dt * (play ? 2.6 : 0.3); spin.rotation.y = ang;
+      horses.forEach((h, i) => { h.position.y = 0.5 + Math.sin(ang * 3 + i * P / 2) * 0.1; });
+      bulbs.forEach((m, i) => { m.emissiveIntensity = play ? ((Math.floor(t * 8) + i) % 2 ? 1.5 : 0.3) : 0.12 + night * 0.9; });
+      s.material.opacity = play ? 0.55 : 0.08 + night * 0.4; p.material.opacity = play ? 0.4 : night * 0.25;
+    };
+} }
+];
+const DEF = {}; ITEMS.forEach(d => { DEF[d.id] = d; });
+const SPECIAL_COUNT = ITEMS.filter(d => d.rar >= 3).length;
+
+function buildCapsule(g, rar) {
+  const body = rar === 4 ? C.gold : C.cream, band = [0, C.gold, '#7fdcbc', C.coral, C.white][rar], gl = [0, '#ffd98a', '#8ff0d0', '#ff9d8a', '#ffe9a8'][rar];
+  add(g, ico(0.2, 1), M(body), [0, 0.2, 0], null, [1, 1.08, 1]);
+  add(g, torus(0.2, 0.032, 5, 14), M(band), [0, 0.2, 0], [P / 2, 0, 0]);
+  add(g, cyl(0.012, 0.012, 0.1, 4), M(C.dark), [0, 0.44, 0]); add(g, ico(0.045), basicM(gl), [0, 0.5, 0]);
+  const s = glow(g, gl, rar >= 3 ? 2.2 : 1.5, 0, 0.3, 0);
+  const tg = G('trail', () => { const c = new T.ConeGeometry(0.16, 2.6, 8, 1, true); c.translate(0, 1.3, 0); return c; });
+  const trail = new T.Mesh(tg, addM(gl, 0.4)); trail.position.y = 0.3; g.add(trail);
+  let pillar = null, sp = [];
+  if (rar >= 3) { for (let i = 0; i < 4; i++) { const m = add(g, ico(0.022), basicM(gl), [0, 0.3, 0]); m.castShadow = false; sp.push(m); } }
+  if (rar === 4) { pillar = new T.Mesh(G('pillar', () => new T.CylinderGeometry(0.1, 0.16, 7, 10, 1, true)), addM('#ffe9a8', 0.22)); pillar.position.y = 3.7; g.add(pillar); }
+  return (night, t, dt, e) => {
+    s.material.opacity = (rar >= 3 ? 0.6 : 0.4) + 0.2 * Math.sin(t * 3 + e.ph);
+    trail.visible = e.fallH > 0.05; g.rotation.z = e.fallH > 0 ? 0 : Math.sin(t * 2.2 + e.ph) * 0.07;
+    sp.forEach((m, i) => { const a = t * 2.4 + i / 4 * TAU; m.position.set(Math.cos(a) * 0.32, 0.25 + Math.sin(t * 3 + i * 2) * 0.12, Math.sin(a) * 0.32); });
+    if (pillar) pillar.material.opacity = 0.16 + 0.08 * Math.sin(t * 4);
+  };
+}
+/* ============ scenes: finds that come alive when they touch ============ */
+const SCENE_REWARD = 30;
+const SCENES = [
+  { id: 'honeyRun', name: 'Honey run', hint: 'Bees want flowers on either side.', has: ['beehive', 'daisies', 'tulips'], amb: 'flutter', c: ['#ffd84a', '#fff3b0'] },
+  { id: 'shadyNap', name: 'Shady nap', hint: 'A hammock wants a tree overhead and berries within reach.', has: ['hammock', 'roundTree', 'bush'], amb: 'fall', c: ['#7ac8a2', '#a9e6cf'] },
+  { id: 'campfireStories', name: 'Campfire stories', hint: 'A fire, a seat, and somewhere to sleep afterwards.', has: ['campfire', 'logBench', 'tent'], night: 1, amb: 'rise', c: ['#ff9a3c', '#ffd27a'] },
+  { id: 'trailhead', name: 'Trailhead', hint: 'Where a journey starts: a sign, a marker, and bags already packed.', has: ['signpost', 'cairn', 'luggage'], amb: 'breeze', c: ['#ffffff'] },
+  { id: 'nightMarket', name: 'Night market', hint: 'Lanterns strung over a stall, and something sweet to sell.', has: ['paperLantern', 'crate', 'gumball'], night: 1, amb: 'rise', c: ['#f08f80', '#ffd27a', '#a9e6cf'] },
+  { id: 'fairyRing', name: 'Fairy ring', hint: 'Three small things that glow, growing close together.', has: ['mushrooms', 'nightFern', 'duskLily'], night: 1, amb: 'orbit', c: ['#6ff0d2', '#ff9fd0'] },
+  { id: 'owlsWatch', name: 'Owl’s watch', hint: 'An owl wants a pale tree to guard and a moon to watch.', has: ['owlPerch', 'birch', 'moonRock'], night: 1, amb: 'orbit', c: ['#bcd3ff', '#ffffff'] },
+  { id: 'vigil', name: 'Vigil', hint: 'Candle, lantern and cairn, kept lit for someone far away.', has: ['candleStone', 'stoneLantern', 'cairn'], night: 1, amb: 'rise', c: ['#ffcf70'] },
+  { id: 'duckPond', name: 'Duck pond', hint: 'A duck wants reeds for cover and pads to rest on.', has: ['duck', 'reeds', 'lilyPads'], amb: 'flutter', c: ['#7fb6ee', '#c9f1ff'] },
+  { id: 'beachDay', name: 'Beach day', hint: 'Shade, a castle, and treasure left by the tide.', has: ['beachUmbrella', 'sandcastle', 'shells'], amb: 'bubbles', c: ['#c9f1ff'] },
+  { id: 'messageBySea', name: 'Message by sea', hint: 'A boat to carry it, a box to post it, and driftwood to show where it washed up.', has: ['paperBoat', 'mailbox', 'driftwood'], amb: 'breeze', c: ['#ffffff'] },
+  { id: 'stargazersHill', name: 'Stargazers’ hill', hint: 'Someone looking up, with a globe to check against and a rock that came down.', has: ['telescope', 'globe', 'craterRock'], night: 1, amb: 'orbit', c: ['#ffffff', '#ffe9a8'] },
+  { id: 'launchPad', name: 'Launch pad', hint: 'A rocket needs two things listening for it.', has: ['toyRocket', 'antenna', 'satDish'], amb: 'rise', c: ['#ffffff', '#ff9d6b'] },
+  { id: 'weatherStation', name: 'Weather station', hint: 'Three things that know which way the wind blows.', has: ['weatherVane', 'windsock', 'pennant'], amb: 'breeze', c: ['#ffffff'] },
+  { id: 'bambooCourt', name: 'Bamboo court', hint: 'Bamboo, water that knocks, and a lamp of stone.', has: ['bamboo', 'shishi', 'stoneLantern'], amb: 'fall', c: ['#9ad48f', '#7fbd78'] },
+  { id: 'autumnPath', name: 'Autumn path', hint: 'Red leaves over stepping stones and a bridge.', has: ['maple', 'steppingStones', 'zenBridge'], amb: 'fall', c: ['#f08a5d', '#f4a66b'] },
+  { id: 'stillCorner', name: 'Still corner', hint: 'A small tree between a soft rock and a hard one.', has: ['bonsai', 'mossRock', 'boulder'], amb: 'rise', c: ['#a9e6cf'] },
+  { id: 'birthday', name: 'Birthday', hint: 'Balloons, flags, and a present to stack.', has: ['balloons', 'bunting', 'blocks'], amb: 'fall', c: ['#f08f80', '#ffd27a', '#a9e6cf', '#c4b2ee'] },
+  { id: 'windyDay', name: 'Windy day', hint: 'A kite, a pinwheel, and bubbles to chase.', has: ['kite', 'pinwheel', 'bubbleMachine'], amb: 'bubbles', c: ['#e3f6ff'] },
+  { id: 'playroom', name: 'Playroom', hint: 'A horse that rocks, a box that pops, and blocks to knock over.', has: ['rockingHorse', 'jackBox', 'blocks'], amb: 'rise', c: ['#f590a6', '#ffd27a'] },
+  { id: 'blossomViewing', name: 'Blossom viewing', hint: 'Sit under the blossom with paper lanterns lit.', has: ['blossom', 'logBench', 'paperLantern'], amb: 'fall', c: ['#ffd9e6', '#f5b3c8'] },
+  { id: 'moonViewing', name: 'Moon viewing', hint: 'Tea, taken where the night flowers open under a star lamp.', has: ['teaTable', 'moonflower', 'starLamp'], night: 1, amb: 'orbit', c: ['#c9b6ff', '#ffe9a8'] },
+  { id: 'wishingPlace', name: 'Wishing place', hint: 'A well of stars wants smaller lights around it.', has: ['starWell', 'starJar', 'candleStone'], night: 1, amb: 'rise', c: ['#ffd86a'] },
+  { id: 'koiGarden', name: 'Koi garden', hint: 'Fish beside a bridge, and a stone lamp to see them by.', has: ['koi', 'zenBridge', 'stoneLantern'], amb: 'bubbles', c: ['#c9f1ff'] },
+  { id: 'hillShrine', name: 'Hill shrine', hint: 'Through the red gate: stepping stones, then a candle.', has: ['torii', 'steppingStones', 'candleStone'], amb: 'rise', c: ['#ffcf70', '#f08f80'] },
+  { id: 'midway', name: 'Midway', hint: 'A booth of prizes, with sweets on one side and bubbles on the other.', has: ['prizeBooth', 'gumball', 'bubbleMachine'], amb: 'fall', c: ['#f08f80', '#ffd27a', '#a9e6cf'] },
+  { id: 'explorersCamp', name: 'Explorer’s camp', hint: 'Far from home: shelter, fire, bags, and a glass to see ahead.', has: ['tent', 'campfire', 'luggage', 'telescope'], night: 1, amb: 'orbit', c: ['#ffd27a', '#ffffff'] }
+];
+let liveScenes = [], nearScenes = [], sceneClock = 0, lastNearHint = -99;
+const nearTold = {};
+
+// small creatures and weather that gather over a living scene; returns its per-frame function
+function makeAmbient(g, type, cols, rad) {
+  const n = type === 'breeze' || type === 'flutter' ? 5 : 9, ms = [];
+  for (let i = 0; i < n; i++) {
+    const c = cols[i % cols.length]; let m;
+    if (type === 'flutter') {
+      m = new T.Group(); m.wings = [0, P].map(ry => { const hinge = grp(m); hinge.rotation.y = ry; const w = grp(hinge); add(w, cone(0.06, 0.11, 3), basicM(c), [0.055, 0, 0], [0, 0, -P / 2], [0.12, 1, 1]).castShadow = false; return w; });
+      g.add(m);
+    } else if (type === 'fall') m = add(g, cyl(0.035, 0.035, 0.006, 5), basicM(c));
+    else if (type === 'bubbles') m = add(g, ico(0.05, 1), tM(c, 0.4));
+    else if (type === 'breeze') m = add(g, box(0.34, 0.012, 0.012), basicM(c));
+    else m = add(g, ico(type === 'orbit' ? 0.025 : 0.03), basicM(c));
+    if (m.isMesh) m.castShadow = false;
+    ms.push(m);
+  }
+  return (t, k) => ms.forEach((m, i) => {
+    const a = i * 2.4; let s = k;
+    if (type === 'flutter') {
+      m.position.set(Math.sin(t * 0.7 * (1 + i * 0.13) + i * 2) * rad, 0.5 + Math.sin(t * 1.1 + i) * 0.2, Math.cos(t * 0.6 * (1 + i * 0.1) + i * 1.3) * rad);
+      m.rotation.y = t * 0.6 + i; m.wings[0].rotation.z = Math.sin(t * 15 + i) * 0.9; m.wings[1].rotation.z = Math.sin(t * 15 + i) * 0.9;
+    } else if (type === 'rise') {
+      const q = (t * 0.28 + i / n) % 1, r = rad * 0.8 * (0.35 + (i % 3) / 3);
+      m.position.set(Math.cos(a) * r + Math.sin(q * 5 + i) * 0.06, 0.15 + q * 1.3, Math.sin(a) * r); s = k * Math.sin(q * P);
+    } else if (type === 'fall') {
+      const q = (t * 0.22 + i / n) % 1;
+      m.position.set(Math.cos(a) * rad * 0.9 + Math.sin(q * 6 + i) * 0.12, 1.5 - q * 1.45, Math.sin(a * 1.7) * rad * 0.9 + Math.cos(q * 5 + i) * 0.12); m.rotation.set(q * 9 + i, 0, q * 7); s = k * Math.min(1, (1 - q) * 5) * Math.min(1, q * 8);
+    } else if (type === 'orbit') {
+      const b = t * 0.5 * (i % 2 ? 1 : -1) + i / n * TAU, r = rad * (0.6 + 0.4 * Math.sin(t * 0.3 + i));
+      m.position.set(Math.cos(b) * r, 0.35 + 0.3 * Math.sin(t * 0.8 + i * 1.7) + (i % 3) * 0.15, Math.sin(b) * r); s = k * (0.6 + 0.4 * Math.sin(t * 4 + i * 2));
+    } else if (type === 'bubbles') {
+      const q = (t * 0.2 + i / n) % 1;
+      m.position.set(Math.cos(a) * rad * 0.6 + Math.sin(q * 4 + i) * 0.1, 0.2 + q * 1.3, Math.sin(a) * rad * 0.6); s = k * (0.4 + q) * (q > 0.9 ? (1 - q) * 10 : 1);
+    } else {
+      const q = (t * 0.35 + i / n) % 1;
+      m.position.set(lerp(-rad - 0.6, rad + 0.6, q), 0.3 + i * 0.14, (i % 3 - 1) * 0.35); s = k * Math.sin(q * P);
+    }
+    m.scale.setScalar(Math.max(0.001, s));
+  });
+}
+function buildSceneFx(inst) {
+  const g = new T.Group(), n = inst.ents.length; let sx = 0, sz = 0;
+  inst.ents.forEach(e => { sx += ecx(e); sz += ecz(e); }); sx /= n; sz /= n; g.position.set(sx, 0, sz);
+  inst.padMat = new T.MeshBasicMaterial({ map: glowTex, color: col(inst.sc.c[0]), blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 });
+  let rad = 0.5;
+  inst.ents.forEach(e => { const m = new T.Mesh(poolGeo, inst.padMat); m.rotation.x = -P / 2; m.position.set(ecx(e) - sx, 0.035, ecz(e) - sz); m.scale.setScalar(0.9 * e.size); g.add(m); rad = Math.max(rad, Math.hypot(ecx(e) - sx, ecz(e) - sz) + 0.35); });
+  inst.amb = makeAmbient(g, inst.sc.amb, inst.sc.c, rad); inst.g = g; inst.k = 0; inst.x = sx; inst.z = sz; world.add(g);
+}
+const touching = (a, b) => a.x <= b.x + b.size && b.x <= a.x + a.size && a.z <= b.z + b.size && b.z <= a.z + a.size;
+function growScene(start, need, byId) {
+  const set = [start]; need = need.slice(); let moved = true;
+  while (need.length && moved) {
+    moved = false;
+    for (let i = 0; i < need.length; i++) { const c = (byId[need[i]] || []).find(e => !set.includes(e) && set.some(s => touching(s, e))); if (c) { set.push(c); need.splice(i, 1); moved = true; break; } }
+  }
+  return { set, missing: need };
+}
+const listNames = es => { const n = es.map(e => 'the ' + e.def.name.toLowerCase()); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0]; };
+function detectScenes() {
+  const byId = {};
+  ents.forEach(e => { e.scene = null; e.near = null; if (e.k === 'item' && !(drag && drag.e === e) && e.pop >= 1) (byId[e.id] || (byId[e.id] = [])).push(e); });
+  const next = [], near = [];
+  for (const sc of SCENES) {
+    let found = null, almost = null;
+    for (const a of byId[sc.has[0]] || []) { const r = growScene(a, sc.has.slice(1), byId); if (!r.missing.length) { found = r.set; break; } }
+    if (!found) for (let k = 0; k < sc.has.length && !almost; k++) for (const a of byId[sc.has[k]] || []) { const r = growScene(a, sc.has.filter((_, j) => j !== k), byId); if (r.missing.length === 1) { almost = r; break; } }
+    if (found) {
+      const key = found.map(e => e.x + ',' + e.z).sort().join('|');
+      let inst = liveScenes.find(i => i.sc === sc && i.key === key);
+      if (!inst) { inst = { sc, key, ents: found }; buildSceneFx(inst); }
+      inst.ents = found; inst.awake = !sc.night || found.every(e => e.night > 0.5);
+      found.forEach(e => { if (!e.scene || (inst.awake && !e.scene.awake)) e.scene = inst; }); next.push(inst);
+      if (!S.scenes.includes(sc.id)) discoverScene(inst);
+    } else if (almost) { const n = { sc, ents: almost.set, missing: almost.missing[0] }; near.push(n); almost.set.forEach(e => { if (!e.near) e.near = n; }); }
+  }
+  liveScenes.forEach(i => { if (!next.includes(i)) world.remove(i.g); });
+  liveScenes = next; nearScenes = near;
+  if (!drag && t - lastNearHint > 25) {
+    const n = near.find(x => !nearTold[x.sc.id]);
+    if (n) { nearTold[n.sc.id] = 1; lastNearHint = t; const known = S.scenes.includes(n.sc.id);
+      toast(`<span class="label">${known ? n.sc.name : 'Nearly a scene'}</span><em>${known ? 'Missing only the ' + DEF[n.missing].name.toLowerCase() : listNames(n.ents).replace(/^t/, 'T') + ' are waiting for one more thing'}</em>`, '', 4600); }
+  }
+}
+function discoverScene(inst) {
+  const sc = inst.sc; S.scenes.push(sc.id); S.dust += SCENE_REWARD;
+  showCard('scene', `Scene discovered · ${SCENE_REWARD} stardust`, sc.name, sc.hint, sc.night ? 'It comes alive after dark. Travelers pay double for everything in a living scene.' : 'Travelers pay double for everything in a living scene.');
+  fanfare(3); burst(inst.x, 0.4, inst.z, 16, inst.sc.c[0], 1.8, 1); pillarFx(inst.x, inst.z, inst.sc.c[0]); refreshHUD(); save();
+}
+function updateScenes(dt) {
+  sceneClock -= dt; if (sceneClock <= 0) { sceneClock = 0.4; detectScenes(); }
+  for (const i of liveScenes) { i.k += ((i.awake ? 1 : 0) - i.k) * Math.min(1, dt * 3); i.padMat.opacity = 0.1 + i.k * (0.3 + 0.08 * Math.sin(t * 2)); i.amb(t, i.k); }
+}
+function sceneLine(e) {
+  if (e.scene) return e.scene.awake ? `Part of the scene ${e.scene.sc.name}. Travelers pay double here.` : `Part of the scene ${e.scene.sc.name}, which wakes after dark.`;
+  if (e.near) return S.scenes.includes(e.near.sc.id) ? `${e.near.sc.name} is missing only the ${DEF[e.near.missing].name.toLowerCase()}.` : 'This is one thing short of a scene.';
+  return '';
+}
+
+/* ============ aimed capsules: the ground shapes the drop ============ */
+let aimOn = false, aimAt = null, aimHover = null, aimNoteUntil = 0;
+const reticle = new T.Group(); reticle.visible = false; world.add(reticle);
+const reticleMat = new T.MeshBasicMaterial({ color: col('#ffd98a'), transparent: true, opacity: 0.95, depthWrite: false });
+[[0, 0.5, 1, 0.06], [0, -0.5, 1, 0.06], [0.5, 0, 0.06, 1], [-0.5, 0, 0.06, 1]].forEach(([x, z, w, d]) => { const b = new T.Mesh(box(1, 1, 1), reticleMat); b.position.set(x * 0.94, 0, z * 0.94); b.scale.set(w, 0.03, d); reticle.add(b); });
+const reticleBeam = new T.Mesh(G('rbeam', () => new T.CylinderGeometry(0.05, 0.3, 7, 10, 1, true)), addM('#ffd98a', 0.16)); reticleBeam.position.y = 3.5; reticle.add(reticleBeam);
+const aimValid = (x, z) => inB(x, z) && !!ground[ix(x, z)] && !objGrid[ix(x, z)];
+function affinity(x, z) {
+  const w = {}; SETS.forEach(s => { w[s.id] = 1; });
+  const g = ground[ix(x, z)]; if (g) w[DEF[g].set] += 6;
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+    if ((!a && !b) || !inB(x + a, z + b)) continue;
+    const tl = ground[ix(x + a, z + b)], o = objGrid[ix(x + a, z + b)];
+    if (tl) w[DEF[tl].set] += 0.5; if (o && o.k === 'item') w[o.def.set] += 1.5;
+  }
+  if (nightG > 0.5) w.night += 2.5;
+  if (S.favor && has('wayfinder')) w[S.favor] *= 2;
+  return w;
+}
+function refreshAim() {
+  if (!aimOn) return;
+  const c = aimAt || aimHover; reticle.visible = !!c; $('#bLand').disabled = !aimAt; $('#landN').textContent = capsuleCost();
+  if (!c) { $('#aimLabel').textContent = t < aimNoteUntil ? 'That spot is taken. Pick a free tile.' : 'Pick a free tile for it to land on'; $('#aimOdds').innerHTML = '<span class="aim-note">The tile, its neighbours and the hour all shape what is inside.</span>'; return; }
+  const w = affinity(c.x, c.z), tot = SETS.reduce((a, s) => a + w[s.id], 0), top = SETS.map(s => ({ s, p: w[s.id] / tot })).sort((a, b) => b.p - a.p);
+  reticle.position.set(cw(c.x), 0.035, cw(c.z)); reticleMat.color.copy(col(top[0].s.c)); reticleBeam.material.color.copy(col(top[0].s.c));
+  $('#aimLabel').textContent = aimAt ? 'Most likely here' : 'Most likely on this tile';
+  $('#aimOdds').innerHTML = top.slice(0, 3).map(o => `<span class="chip"><i style="background:${o.s.c}"></i>${o.s.name} ${Math.round(o.p * 100)}%</span>`).join('') + `<span class="chip dim">others ${Math.round(top.slice(3).reduce((a, o) => a + o.p, 0) * 100)}%</span>`;
+}
+function startAim() {
+  ensureAudio();
+  const cost = capsuleCost(), btn = $('#bCall');
+  const nudge = msg => { btn.classList.remove('nudge'); void btn.offsetWidth; btn.classList.add('nudge'); toast(`<em>${msg}</em>`, '', 2600); };
+  if (S.dust < cost) return nudge(`${cost - S.dust} more stardust to go`);
+  if (ents.filter(e => e.k === 'capsule').length >= 8) return nudge('Open the capsules you have first');
+  if (!ground.some((g, i) => g && !objGrid[i])) return nudge('There is no free tile for it to land on');
+  aimOn = true; aimAt = aimHover = null; select(null); closePanel(); $('#aimbar').hidden = false; $('#bCall').classList.add('aiming'); refreshAim(); soft();
+}
+function stopAim() { aimOn = false; aimAt = aimHover = null; reticle.visible = false; $('#aimbar').hidden = true; $('#bCall').classList.remove('aiming'); }
+function landCapsule() {
+  if (!aimAt) return; const cost = capsuleCost(), c = aimAt;
+  if (S.dust < cost || !aimValid(c.x, c.z)) { stopAim(); return; }
+  S.dust -= cost; S.drops++; stopAim(); launchCapsule(c);
+}
+function aimTap(c) {
+  if (!c || !aimValid(c.x, c.z)) { if (!aimAt) { aimNoteUntil = t + 2.5; refreshAim(); } return; }
+  if (aimAt && aimAt.x === c.x && aimAt.z === c.z) return landCapsule();
+  aimAt = c; soft(); refreshAim();
+}
+$('#bCall').onclick = () => (aimOn ? stopAim() : startAim());
+$('#bLand').onclick = landCapsule;
+$('#bAimCancel').onclick = stopAim;
+
+/* ============ the island plays itself ============ */
+const DAY_SCALE = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880];
+const NIGHT_SCALE = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99];
+let musicOn = true, mBus = null, mFair = null, drone = null, droneOn = false, mNext = 0, mStep = 0, mLoop = 0, mSpan = null;
+const mVis = [], pulses = [];
+const playhead = new T.Mesh(box(1, 1, 1), addM('#ffe9a8', 0.13)); playhead.visible = false; world.add(playhead);
+function osc(type, f, when, dur, vol, dest, from) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type;
+  if (from) { o.frequency.setValueAtTime(from, when); o.frequency.exponentialRampToValueAtTime(f, when + 0.07); } else o.frequency.setValueAtTime(f, when);
+  g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(vol, when + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.connect(g); g.connect(dest); o.start(when); o.stop(when + dur + 0.05);
+}
+const VOICE = {
+  meadow: (f, w, v) => { osc('sine', f, w, 0.55, v, mBus); osc('sine', f * 4, w, 0.12, v * 0.22, mBus); },
+  camp: (f, w, v) => osc('triangle', f / 2, w, 0.7, v * 0.9, mBus),
+  night: (f, w, v) => { osc('sine', f, w, 1.7, v * 0.7, mBus); osc('sine', f * 2.76, w, 0.9, v * 0.16, mBus); },
+  shore: (f, w, v) => osc('sine', f, w, 0.45, v, mBus, f * 1.5),
+  wayfarer: (f, w, v) => osc('triangle', f, w, 0.2, v, mBus),
+  stone: (f, w, v) => { osc('sine', f / 2, w, 2.0, v * 0.8, mBus); osc('sine', f / 2 + 1.5, w, 2.0, v * 0.45, mBus); },
+  stargazer: (f, w, v) => osc('sine', f * 2, w, 1.3, v * 0.42, mBus),
+  fair: (f, w, v) => osc('square', f * 2, w, 0.22, v * 0.2, mFair)
+};
+function ensureMusic() {
+  if (mBus || !ac) return;
+  const out = ac.createGain(); out.gain.value = 1.25; out.connect(master);
+  mBus = ac.createGain(); mBus.gain.value = 0.9; mBus.connect(out);
+  const dl = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(); dl.delayTime.value = 0.54; fb.gain.value = 0.3; wet.gain.value = 0.22;
+  mBus.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(out);
+  const len = Math.floor(ac.sampleRate * 2.6), buf = ac.createBuffer(2, len, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (rand() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+  const cv = ac.createConvolver(), rv = ac.createGain(); cv.buffer = buf; rv.gain.value = 0.45; mBus.connect(cv); cv.connect(rv); rv.connect(out);
+  mFair = ac.createBiquadFilter(); mFair.type = 'lowpass'; mFair.frequency.value = 1900; mFair.connect(mBus);
+  const dg = ac.createGain(), lp = ac.createBiquadFilter(), o1 = ac.createOscillator(), o2 = ac.createOscillator();
+  dg.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 500; o1.frequency.value = 130.81; o2.frequency.value = 196;
+  o1.connect(dg); o2.connect(dg); dg.connect(lp); lp.connect(mBus); o1.start(); o2.start(); drone = { g: dg, o1, o2 };
+}
+function musicStep(w) {
+  if (!mSpan || mStep >= mSpan.len) {
+    let x0 = N, x1 = -1, z0 = N, z1 = -1;
+    for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) if (ground[ix(x, z)]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    mSpan = { x0, z0, z1, len: Math.max(8, x1 - x0 + 1) }; mStep = 0; mLoop++;
+    const nt = nightG > 0.5; drone.o1.frequency.setTargetAtTime(nt ? 110 : 130.81, w, 0.8); drone.o2.frequency.setTargetAtTime(nt ? 164.81 : 196, w, 0.8);
+  }
+  const x = mSpan.x0 + mStep, d = lerp(0.36, 0.46, nightG), scale = nightG > 0.5 ? NIGHT_SCALE : DAY_SCALE;
+  mVis.push({ x, w, d, z0: mSpan.z0, z1: mSpan.z1 });
+  let colm = ents.filter(e => e.k === 'item' && e.x === x && e.pop >= 1 && !(drag && drag.e === e)).sort((a, b) => a.z - b.z);
+  if (colm.length > 4) { const off = mLoop % colm.length, stride = Math.ceil(colm.length / 4), pickd = []; for (let i = 0; i < 4; i++) { const e = colm[(off + i * stride) % colm.length]; if (!pickd.includes(e)) pickd.push(e); } colm = pickd; }
+  colm.forEach((e, i) => {
+    if (e.def.rar === 1 && (e.x * 7 + e.z * 13 + mLoop) % 4 === 0) return;      // commons rest one pass in four
+    const L = scale.length, ni = (((e.z - mSpan.z0) % L) + L) % L, f = scale[ni], v = [0, 0.05, 0.06, 0.075, 0.09][e.def.rar], ww = w + i * 0.03;
+    VOICE[e.def.set](f, ww, v); if (e.def.rar === 4) VOICE[e.def.set](scale[(ni + 2) % scale.length], ww + d / 2, v * 0.7);
+    if (e.scene && e.scene.awake && e.scene.ents[0] === e) [0, 2, 4, 5].forEach((k, j) => osc('sine', scale[(ni + k) % scale.length] * (ni + k >= scale.length ? 2 : 1), ww + j * d / 4, 1.6, 0.03, mBus));
+    pulses.push({ e, w: ww });
+  });
+  mStep++;
+}
+function musicTick() {
+  const on = !!ac && !muted && musicOn && ac.state === 'running' && !document.hidden;
+  if (!on) { playhead.visible = false; if (drone && droneOn) { droneOn = false; drone.g.gain.setTargetAtTime(0, ac.currentTime, 0.25); } mNext = 0; mVis.length = 0; pulses.length = 0; return; }
+  ensureMusic(); const now = ac.currentTime;
+  if (!droneOn) { droneOn = true; drone.g.gain.setTargetAtTime(0.045, now, 1.5); }
+  if (mNext < now - 0.3) mNext = now + 0.08;
+  while (mNext < now + 0.18) { musicStep(mNext); mNext += lerp(0.36, 0.46, nightG); }
+  while (pulses.length && pulses[0].w <= now) pulses.shift().e.pulse = 1;
+  while (mVis.length > 1 && mVis[1].w <= now) mVis.shift();
+  const v = mVis[0];
+  if (v && v.w <= now) { playhead.visible = true; playhead.position.set(cw(v.x) - 0.5 + clamp((now - v.w) / v.d, 0, 1), 0.04, (cw(v.z0) + cw(v.z1)) / 2); playhead.scale.set(0.045, 0.02, v.z1 - v.z0 + 1); }
+}
+$('#bMusic').onclick = () => { musicOn = !musicOn; $('#bMusic').setAttribute('aria-pressed', String(musicOn)); if (musicOn) { ensureAudio(); soft(); } save(); };
+/* ============ world state ============ */
+const ground = new Array(N * N).fill(null), objGrid = new Array(N * N).fill(null);
+const ents = [], pickables = [], visitors = [], motes = [], parts = [], fx = [], tilePops = [], placed = {};
+const has = id => placed[id] > 0;
+let t = 0, muted = false, todGlide = null, sel = null, islandR = 4;
+const groundGroup = new T.Group(); world.add(groundGroup);
+let tileGroups = {};
+const waterMat = new T.MeshStandardMaterial({ color: col('#62bccb'), transparent: true, opacity: 0.86, roughness: 0.25, flatShading: true });
+const proxyMat = new T.MeshBasicMaterial({ visible: false });
+const nightOf = tod => smooth(0.6, 0.68, tod) * (1 - smooth(0.94, 1, tod));
+
+/* ============ ground ============ */
+function tileBody(g, def, alt, rnd) {
+  add(g, box(1, 0.26, 1), M(def.water ? '#cdb894' : '#b88f78'), [0, -0.25, 0]).castShadow = false;
+  if (def.water) add(g, box(1, 0.06, 1), waterMat, [0, -0.11, 0]);
+  else add(g, box(1, 0.12, 1), M(alt ? def.top2 : def.top), [0, -0.06, 0]).castShadow = false;
+  if (def.deco) def.deco(g, rnd, alt);
+}
+function edgeDepth(x, z) {
+  for (let d = 1; d <= 3; d++) for (let a = -d; a <= d; a++) for (let b = -d; b <= d; b++) {
+    if (Math.max(Math.abs(a), Math.abs(b)) !== d) continue;
+    if (!inB(x + a, z + b) || !ground[ix(x + a, z + b)]) return d;
+  }
+  return 4;
+}
+function rebuildGround() {
+  groundGroup.clear(); tileGroups = {}; islandR = 2;
+  for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
+    const id = ground[ix(x, z)]; if (!id) continue;
+    const g = new T.Group(); g.position.set(cw(x), 0, cw(z));
+    tileBody(g, DEF[id], (x + z) & 1, mulberry32(x * 131 + z * 71 + 3));
+    const d = edgeDepth(x, z), rnd = mulberry32(x * 57 + z * 91 + 1), h = Math.round((0.3 + d * 0.45 + rnd() * 0.4) * 10) / 10;
+    add(g, cyl(0.7, 0.22, h, 4), M(d > 1 ? '#5f528c' : '#6f619d'), [0, -0.38 - h / 2, 0], [0, P / 4, 0]).castShadow = false;
+    groundGroup.add(g); tileGroups[ix(x, z)] = g;
+    islandR = Math.max(islandR, Math.hypot(cw(x), cw(z)));
+  }
+}
+const groundCount = () => ground.reduce((a, g) => a + (g ? 1 : 0), 0);
+function isEdgeSpot(x, z, skip) {   // an empty cell touching the island
+  if (!inB(x, z) || ground[ix(x, z)]) return false;
+  return DIR4.some(([a, b]) => inB(x + a, z + b) && ground[ix(x + a, z + b)] && !(skip && skip.x === x + a && skip.z === z + b));
+}
+function nearestCell(x, z, ok) {
+  let best = null, bd = 1e9;
+  for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) { if (!ok(a, b)) continue; const d = (a - x) * (a - x) + (b - z) * (b - z) + rand() * 0.3; if (d < bd) { bd = d; best = { x: a, z: b }; } }
+  return best;
+}
+
+/* ============ entities ============ */
+const sizeOf = (k, def) => (k === 'item' ? def.size || 1 : 1);
+function cellsOf(x, z, s) { const out = []; for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) out.push([x + i, z + j]); return out; }
+function canPlace(k, def, x, z) {
+  const wet = k === 'item' && !!def.water;
+  return cellsOf(x, z, sizeOf(k, def)).every(([a, b]) => { if (!inB(a, b)) return false; const g = ground[ix(a, b)]; return !!g && (k === 'capsule' || !!DEF[g].water === wet) && !objGrid[ix(a, b)]; });
+}
+function setOcc(e, on) { cellsOf(e.x, e.z, e.size).forEach(([a, b]) => { if (inB(a, b) && (on || objGrid[ix(a, b)] === e)) objGrid[ix(a, b)] = on ? e : null; }); }
+const ecx = e => cw(e.x) + (e.size - 1) / 2, ecz = e => cw(e.z) + (e.size - 1) / 2;
+function makeEntity(rec) {
+  const item = rec.k === 'item', def = DEF[rec.id];
+  const e = { k: rec.k, id: rec.id, def, x: rec.x, z: rec.z, rot: rec.r || 0, size: sizeOf(rec.k, def), root: new T.Group(), lift: 0, fallH: 0, fall: null, pop: 1, squash: 0, ph: rand() * 10, night: 0, st: Object.assign({}, rec.s || {}) };
+  const g = new T.Group(); e.root.add(g);
+  if (item) { g.scale.setScalar(def.scale || 1.12); e.upd = def.build(g) || null; } else { g.scale.setScalar(1.25); e.upd = buildCapsule(g, def.rar); }
+  const hgt = item ? Math.max(0.3, def.sz * 1.1) : 0.65, w = e.size * 0.84;
+  const proxy = new T.Mesh(box(1, 1, 1), proxyMat); proxy.scale.set(w, hgt, w); proxy.position.y = hgt / 2; proxy.userData.e = e;
+  e.root.add(proxy); e.proxy = proxy; pickables.push(proxy);
+  world.add(e.root); ents.push(e); setOcc(e, true); if (item) placed[e.id] = (placed[e.id] || 0) + 1; place(e);
+  return e;
+}
+function place(e) {
+  const gt = inB(e.x, e.z) && ground[ix(e.x, e.z)], y = (e.k === 'item' ? e.def.water : gt && DEF[gt].water) ? -0.08 : 0;
+  e.root.position.set(ecx(e), y + e.lift + e.fallH, ecz(e)); e.root.rotation.y = e.rot * P / 2;
+}
+function removeEntity(e) {
+  if (sel === e) select(null);
+  if (e.def.dispose) e.def.dispose(e);
+  world.remove(e.root); setOcc(e, false);
+  ents.splice(ents.indexOf(e), 1); pickables.splice(pickables.indexOf(e.proxy), 1);
+  if (e.k === 'item') placed[e.id]--;
+}
+const items = () => ents.filter(e => e.k === 'item');
+const capsuleCost = () => Math.max(1, Math.round((10 + Math.min(50, Math.floor(S.drops * 0.75))) * (has('cocoaCart') ? 0.8 : 1)));
+const visitorCap = () => clamp(1 + Math.floor(items().length / 4), 1, 6) + (has('greatOak') ? 1 : 0) + (has('lighthouse') ? 2 : 0);
+const sellValue = def => RAR[def.rar].sell * (has('prizeBooth') ? 2 : 1);
+
+/* ============ save ============ */
+function serialize() {
+  const g = []; for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) if (ground[ix(x, z)]) g.push([x, z, ground[ix(x, z)]]);
+  return { v: 2, dust: S.dust, drops: S.drops, stash: S.stash, found: S.found, sets: S.sets, tod: Math.round(S.tod * 1000) / 1000, favor: S.favor, pr: S.pr, pl: S.pl, scenes: S.scenes, muted, music: musicOn, t: Date.now(),
+    loose: motes.reduce((a, m) => a + m.val, 0), ground: g,
+    ents: ents.map(e => { const s = {}; for (const k in e.st) if (typeof e.st[k] === 'number') s[k] = Math.round(e.st[k] * 100) / 100; return { k: e.k, id: e.id, x: e.x, z: e.z, r: e.rot, s }; }) };
+}
+let saveTimer = 0;
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(serialize())); } catch (e) {} }
+function loadSaved() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.v === 2 ? d : null; } catch (e) { return null; } }
+
+function clearWorld() {
+  select(null); stopAim(); liveScenes.forEach(i => world.remove(i.g)); liveScenes = []; nearScenes = []; mSpan = null;
+  while (ents.length) removeEntity(ents[0]);
+  visitors.splice(0).forEach(v => world.remove(v.root));
+  motes.splice(0).forEach(m => world.remove(m.g));
+  parts.splice(0).forEach(p => world.remove(p.m));
+  fx.splice(0).forEach(f => world.remove(f.m));
+  ground.fill(null); objGrid.fill(null);
+}
+const START_MAP = ['.gggg.', 'gggwwg', 'gdggwg', 'gdgggg', 'gddgcg', '.gggg.'], START_KEY = { g: 'grass', w: 'water', d: 'dirt', c: 'clover' };
+function startWorld(data) {
+  clearWorld();
+  const fresh = !data;
+  S = fresh ? { dust: 30, drops: 0, stash: {}, found: {}, sets: [], tod: 0.36, favor: null, pr: 0, pl: 0, scenes: [] }
+            : { dust: data.dust + (data.loose || 0), drops: data.drops || 0, stash: data.stash || {}, found: data.found || {}, sets: data.sets || [], tod: data.tod || 0, favor: data.favor || null, pr: data.pr || 0, pl: data.pl || 0, scenes: data.scenes || [] };
+  if (fresh) {
+    START_MAP.forEach((row, j) => row.split('').forEach((ch, i) => { if (START_KEY[ch]) { ground[ix(6 + i, 6 + j)] = START_KEY[ch]; S.found[START_KEY[ch]] = 1; } }));
+    rebuildGround();
+    [['roundTree', 6, 8, 0], ['tulips', 9, 10, 0], ['logBench', 8, 8, 1], ['lantern', 11, 9, 2], ['cairn', 7, 11, 0], ['lilyPads', 10, 7, 0], ['daisies', 8, 6, 0]].forEach(([id, x, z, r]) => { makeEntity({ k: 'item', id, x, z, r }); S.found[id] = 1; });
+    makeEntity({ k: 'capsule', id: 'starWell', x: 9, z: 9 });
+  } else {
+    (data.ground || []).forEach(([x, z, id]) => { if (DEF[id] && inB(x, z)) ground[ix(x, z)] = id; });
+    rebuildGround();
+    (data.ents || []).forEach(r => { if (DEF[r.id] && inB(r.x, r.z)) makeEntity(r); });
+  }
+  pan.set(0, 0, 0); zoom = 1;
+  spawnVisitor(true); spawnTimer = 4;
+  if (!fresh && data.t) grantAway((Date.now() - data.t) / 1000, data.loose || 0);
+  shownDust = S.dust; refreshHUD(); save();
+}
+function grantAway(seconds, loose) {
+  let gain = loose;
+  if (seconds > 90) gain += Math.floor(Math.min(seconds, 6 * 3600) * 0.006 * visitorCap() * (has('starPostbox') ? 2 : 1));
+  if (seconds > 90 && gain > 0) {
+    if (gain > loose) S.dust += gain - loose;
+    toast(`<span class="label">While you were away</span><em>Travelers left ${gain} stardust</em>`, 'gold', 5200);
+  }
+}
+
+/* ============ travelers ============ */
+const SPECIES = [{ c: '#f7b79b', w: 55, mult: 1 }, { c: '#c7b5f2', w: 32, mult: 2 }, { c: '#ffe08f', w: 13, mult: 3, gold: 1 }];
+const RABBIT = { c: '#ffffff', mult: 5, rabbit: 1 };
+let spawnTimer = 4;
+const fluffMat = new T.MeshStandardMaterial({ color: col('#ffffff'), transparent: true, opacity: 0.3, roughness: 1, flatShading: true, depthWrite: false });
+function buildVisitor(sp) {
+  const root = new T.Group(), g = new T.Group(); g.scale.setScalar(1.45); root.add(g);
+  const body = add(g, ico(0.13, 1), M(sp.c), [0, 0.15, 0], null, [1, 1.15, 1]);
+  add(g, ico(0.07, 1), M(C.cream), [0, 0.12, 0.085], null, [1, 1, 0.6]);
+  add(g, ico(0.02), M(C.ink), [-0.05, 0.2, 0.115]); add(g, ico(0.02), M(C.ink), [0.05, 0.2, 0.115]);
+  const feet = [add(g, ico(0.035), M(sp.c), [-0.06, 0.02, 0.03]), add(g, ico(0.035), M(sp.c), [0.06, 0.02, 0.03])];
+  if (sp.rabbit) {
+    [0.05, -0.05].forEach(x => { add(g, ico(0.035), M(C.white), [x, 0.36, 0], [0, 0, -x * 4], [0.7, 2.6, 0.5]); add(g, ico(0.02), M(C.pink), [x, 0.36, 0.014], [0, 0, -x * 4], [0.6, 2.4, 0.4]); });
+    add(g, ico(0.04), M(C.white), [0, 0.1, -0.13]);
+  } else { add(g, cyl(0.008, 0.008, 0.1, 4), M(C.ink), [0, 0.34, 0]); add(g, ico(0.028), basicM('#ffe08a'), [0, 0.4, 0]); }
+  const puff = grp(g, 0, 0.4, 0);
+  if (!sp.rabbit) {
+    add(puff, cyl(0.006, 0.006, 0.42, 4), M(C.cream), [0, 0.21, 0]); add(puff, ico(0.2, 1), fluffMat, [0, 0.46, 0]);
+    for (let i = 0; i < 11; i++) { const p = grp(puff, 0, 0.46, 0); p.rotation.order = 'YXZ'; p.rotation.y = i * 2.4; p.rotation.x = 0.25 + (i % 4) * 0.43; add(p, cyl(0.004, 0.004, 0.15, 3), M(C.white), [0, 0.075, 0]).castShadow = false; add(p, ico(0.022), M(C.white), [0, 0.16, 0]).castShadow = false; }
+  }
+  return { root, g, puff, body, feet };
+}
+function walkable(x, z) { if (!inB(x, z)) return false; const g = ground[ix(x, z)]; return !!g && !DEF[g].water && !objGrid[ix(x, z)]; }
+function freeCells() { const out = []; for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) if (walkable(x, z)) out.push([x, z]); return out; }
+function rollSpecies() {
+  const ws = SPECIES.map(s => s.w * (s.gold && has('torii') ? 3 : 1)); let roll = rand() * ws.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < SPECIES.length; i++) { if (roll < ws[i]) return SPECIES[i]; roll -= ws[i]; }
+  return SPECIES[0];
+}
+function addVisitor(sp, x, z, state, life) {
+  const v = Object.assign(buildVisitor(sp), { sp, x: cw(x), z: cw(z), face: rand() * TAU, faceTo: null, state, st: 0, wait: rr(0.6, 1.4), life, path: [], admire: null, last: null, dropped: false, dance: 0, beat: 0, pop: state === 'idle' ? 0 : 1, ph: rand() * 10 });
+  v.puff.scale.setScalar(state === 'fall' ? 1 : 0.001); v.faceTo = v.face;
+  world.add(v.root); visitors.push(v); return v;
+}
+function spawnVisitor(onGround) {
+  const cells = freeCells(); if (!cells.length) return;
+  const [x, z] = pickOne(cells);
+  const v = addVisitor(rollSpecies(), x, z, onGround ? 'idle' : 'fall', rr(50, 75)); if (onGround) v.pop = 1;
+}
+function spawnRabbit(gate) {
+  if (visitors.filter(v => v.sp.rabbit).length >= 3) return;
+  const spot = adjCells(gate).filter(([a, b]) => walkable(a, b)); if (!spot.length) return;
+  const [x, z] = pickOne(spot); addVisitor(RABBIT, x, z, 'idle', rr(24, 32));
+  burst(cw(x), 0.3, cw(z), 8, '#dfe8ff', 1, 0.6); tone(1318, 0.5, 0.04); tone(1760, 0.6, 0.03, 0.08);
+}
+function tourGroup(e) {
+  const spots = [], seen = {};
+  for (let d = 1; d <= 3 && spots.length < 3; d++) for (let a = -d; a <= d; a++) for (let b = -d; b <= d; b++) { const x = e.x + a, z = e.z + b; if (!seen[ix(x, z)] && walkable(x, z) && spots.length < 3) { seen[ix(x, z)] = 1; spots.push([x, z]); } }
+  spots.forEach(([x, z], i) => { addVisitor(rollSpecies(), x, z, 'idle', rr(45, 60)); burst(cw(x), 0.2, cw(z), 5, C.cream, 0.8, 0.5); });
+  if (spots.length) { toast(`<span class="label">Hot-air balloon</span><em>${spots.length} more travelers have landed</em>`, 'gold'); tone(660, 0.5, 0.05); tone(880, 0.6, 0.05, 0.1); }
+}
+function makeGolden(v) {
+  v.sp = SPECIES[2]; v.body.material = M(SPECIES[2].c); v.feet.forEach(f => { f.material = M(SPECIES[2].c); });
+  burst(v.x, 0.3, v.z, 10, C.gold, 1.2, 0.8); fanfare(2);
+}
+function adjCells(e) { const out = [], s = e.size; for (let i = 0; i < s; i++) out.push([e.x + i, e.z - 1], [e.x + i, e.z + s], [e.x - 1, e.z + i], [e.x + s, e.z + i]); return out; }
+function flood(sx, sz) {
+  const dist = new Int16Array(N * N).fill(-1), prev = new Int16Array(N * N).fill(-1), q = [ix(sx, sz)]; dist[q[0]] = 0;
+  for (let h = 0; h < q.length; h++) { const c = q[h], x = (c / N) | 0, z = c % N; for (const [a, b] of DIR4) { const nx = x + a, nz = z + b; if (!walkable(nx, nz)) continue; const ni = ix(nx, nz); if (dist[ni] < 0) { dist[ni] = dist[c] + 1; prev[ni] = c; q.push(ni); } } }
+  return { dist, prev };
+}
+function plan(v) {
+  const sx = clamp(cellAt(v.x), 0, N - 1), sz = clamp(cellAt(v.z), 0, N - 1), start = ix(sx, sz), { dist, prev } = flood(sx, sz), opts = [];
+  if (rand() < 0.85) for (const e of ents) {
+    if (e.k !== 'item' || e === v.last) continue;
+    let best = -1; for (const [a, b] of adjCells(e)) { if (!inB(a, b)) continue; const i = ix(a, b); if (dist[i] >= 0 && (best < 0 || dist[i] < dist[best])) best = i; }
+    if (best >= 0 && dist[best] <= 16) opts.push({ e, c: best, w: e.def.rar + (e.def.night && e.night > 0.5 ? 1.5 : 0) + (e.scene && e.scene.awake ? 2.5 : 0) });
+  }
+  let goal = -1, target = null;
+  if (opts.length) { let roll = rand() * opts.reduce((a, o) => a + o.w, 0); for (const o of opts) { if (roll < o.w) { goal = o.c; target = o.e; break; } roll -= o.w; } }
+  else { const reach = []; for (let i = 0; i < N * N; i++) if (dist[i] > 0 && dist[i] <= 4) reach.push(i); if (reach.length) goal = pickOne(reach); }
+  v.st = 0; v.dropped = false;
+  if (goal < 0) { v.state = 'idle'; v.wait = 1.5; return; }
+  const path = []; for (let c = goal; c !== start && c >= 0; c = prev[c]) path.unshift(c);
+  v.path = path; v.admire = target; v.state = path.length ? 'walk' : target ? 'admire' : 'idle'; v.wait = 1;
+}
+function payout(it, v) {
+  let val = RAR[it.def.rar].val;
+  if (ents.some(f => f.id === 'fountain' && f !== it && Math.abs(f.x - it.x) <= 1 && Math.abs(f.z - it.z) <= 1)) val += 1;
+  if (it.def.night && it.night > 0.5) val *= has('sleepingStar') ? 3 : 2;
+  if (it.scene && it.scene.awake) val *= 2;
+  return Math.round(val * v.sp.mult);
+}
+function removeVisitor(v) { world.remove(v.root); visitors.splice(visitors.indexOf(v), 1); }
+function updateVisitor(v, dt) {
+  v.st += dt; let h = 0, rock = 0, puffTo = 0.001;
+  const cxl = cellAt(v.x), czl = cellAt(v.z);
+  if ((!inB(cxl, czl) || !ground[ix(cxl, czl)]) && v.state !== 'leave' && v.state !== 'fall') { v.state = 'leave'; v.st = 0; }
+  if (v.dance > 0 && v.state !== 'fall' && v.state !== 'leave') {
+    v.dance -= dt; h = Math.abs(Math.sin(t * 8 + v.ph)) * 0.18; v.face += dt * 5; v.faceTo = v.face; v.beat -= dt;
+    if (v.beat <= 0) { v.beat = 1.3; spawnMote(v.x + rr(-0.3, 0.3), v.z + rr(-0.3, 0.3), v.sp.mult); }
+  } else if (v.state === 'fall') {
+    const k = Math.min(1, v.st / 5.5); h = (1 - eOutCubic(k)) * 8; rock = Math.sin(t * 1.6 + v.ph) * 0.22 * (1 - k); puffTo = 1;
+    if (k >= 1) { v.state = 'idle'; v.st = 0; burst(v.x, 0.1, v.z, 4, C.cream, 0.5, 0.1); }
+  } else if (v.state === 'idle') {
+    if (v.st > v.wait) {
+      if (v.life <= 0) { if (v.sp.rabbit) { burst(v.x, 0.3, v.z, 8, '#dfe8ff', 1, 0.6); removeVisitor(v); return; } v.state = 'leave'; v.st = 0; }
+      else plan(v);
+    }
+  } else if (v.state === 'walk') {
+    if (!v.path.length) { v.st = 0; if (v.admire) v.state = 'admire'; else { v.state = 'idle'; v.wait = rr(0.6, 2); } }
+    else {
+      const c = v.path[0], tx = cw((c / N) | 0), tz = cw(c % N);
+      if (!walkable((c / N) | 0, c % N)) { v.state = 'idle'; v.st = 0; v.wait = 0.3; }
+      else {
+        const dx = tx - v.x, dz = tz - v.z, d = Math.hypot(dx, dz), step = (v.sp.rabbit ? 1.9 : 1.25) * dt;
+        if (d <= step) { v.x = tx; v.z = tz; v.path.shift(); } else { v.x += dx / d * step; v.z += dz / d * step; v.faceTo = Math.atan2(dx, dz); }
+        h = Math.abs(Math.sin(v.st * (v.sp.rabbit ? 6 : 8))) * (v.sp.rabbit ? 0.2 : 0.07);
+      }
+    }
+  } else if (v.state === 'admire') {
+    const it = v.admire;
+    if (!it || ents.indexOf(it) < 0) { v.state = 'idle'; v.st = 0; v.wait = 0.5; }
+    else {
+      v.faceTo = Math.atan2(ecx(it) - v.x, ecz(it) - v.z);
+      h = v.st < 1.7 ? Math.max(0, Math.sin(v.st * 5)) * 0.06 : 0;
+      if (v.st > 1.5 && !v.dropped) {
+        v.dropped = true; const val = payout(it, v);
+        for (let i = 0; i < (it.id === 'blossom' ? 2 : 1); i++) spawnMote(v.x + rr(-0.28, 0.28), v.z + rr(-0.28, 0.28), val);
+        burst(v.x, 0.35, v.z, it.scene && it.scene.awake ? 7 : 3, it.scene && it.scene.awake ? it.scene.sc.c[0] : C.gold, 0.7, 0.4);
+      }
+      if (v.st > 3) { v.last = it; v.state = 'idle'; v.st = 0; v.wait = rr(0.4, 1.2); if (it.id === 'teaTable' && !v.sp.gold && !v.sp.rabbit) makeGolden(v); }
+    }
+  } else if (v.state === 'leave') {
+    const k = Math.min(1, v.st / 6.5); h = k * k * 10; rock = Math.sin(t * 1.6 + v.ph) * 0.2 * k; puffTo = 1;
+    if (k >= 1) { removeVisitor(v); return; }
+  }
+  if (v.state !== 'fall' && v.state !== 'leave') v.life -= dt;
+  if (v.pop < 1) v.pop = Math.min(1, v.pop + dt / 0.4);
+  let df = v.faceTo - v.face; df = Math.atan2(Math.sin(df), Math.cos(df)); v.face += df * Math.min(1, dt * 9);
+  v.puff.scale.setScalar(v.puff.scale.x + (puffTo - v.puff.scale.x) * Math.min(1, dt * 5));
+  v.root.position.set(v.x, h, v.z); v.root.rotation.set(0, v.face, rock); v.root.scale.setScalar(v.pop < 1 ? Math.max(0.001, eOutBack(v.pop)) : 1);
+}
+
+/* ============ stardust, particles, effects ============ */
+const moteGeo = new T.OctahedronGeometry(0.075, 0);
+function spawnMote(x, z, val, fromY) {
+  const g = new T.Group(), m = new T.Mesh(moteGeo, basicM('#ffe9a8')); m.scale.set(0.7, 1.5, 0.7); g.add(m);
+  const m2 = new T.Mesh(moteGeo, basicM('#ffe9a8')); m2.scale.set(1.5, 0.7, 0.7); g.add(m2);
+  glow(g, '#ffd98a', 0.9, 0, 0, 0).material.opacity = 0.7;
+  world.add(g); motes.push({ g, x, z, val, born: t, drop: fromY || 0, size: 0.9 + Math.min(val, 8) * 0.08 });
+  if (motes.length > 70) collectMote(motes[0], false);
+}
+const wp = new V3();
+function screenOf(obj) { obj.getWorldPosition(wp); wp.project(camera); const r = canvas.getBoundingClientRect(); return { x: (wp.x * 0.5 + 0.5) * r.width + r.left, y: (-wp.y * 0.5 + 0.5) * r.height + r.top }; }
+function collectMote(m, sound) {
+  const i = motes.indexOf(m); if (i < 0) return;
+  motes.splice(i, 1); const sp = screenOf(m.g); world.remove(m.g);
+  S.dust += m.val; refreshHUD(); flyStar(sp.x, sp.y); if (sound !== false) chime();
+}
+function sweep(x, y, rad) {
+  for (let i = motes.length - 1; i >= 0; i--) { const m = motes[i]; if (t - m.born < 0.5) continue; const sp = screenOf(m.g); if (Math.hypot(sp.x - x, sp.y - y) < rad) collectMote(m); }
+}
+const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z"/></svg>';
+function flyStar(x, y) {
+  if (reduce || document.querySelectorAll('.fly').length > 40) { bumpDust(); return; }
+  const to = $('#dust svg').getBoundingClientRect(), el = document.createElement('div');
+  el.className = 'fly'; el.innerHTML = STAR_SVG; document.body.appendChild(el);
+  const tx = to.left + to.width / 2, ty = to.top + to.height / 2, mx = (x + tx) / 2, my = Math.min(y, ty) - 60;
+  el.animate([{ transform: `translate(${x}px,${y}px) scale(1.3)` }, { transform: `translate(${mx}px,${my}px) scale(1)`, offset: 0.55 }, { transform: `translate(${tx}px,${ty}px) scale(.5)` }], { duration: 650, easing: 'ease-in-out' }).onfinish = () => { el.remove(); bumpDust(); };
+}
+function bumpDust() { const d = $('#dust'); d.classList.remove('bump'); void d.offsetWidth; d.classList.add('bump'); }
+const partGeo = new T.IcosahedronGeometry(0.045, 0);
+function burst(x, y, z, n, hex, speed, up) {
+  for (let i = 0; i < n; i++) {
+    const m = new T.Mesh(partGeo, basicM(hex)); m.position.set(x, y, z);
+    const a = rand() * TAU, s = speed * rr(0.5, 1.2);
+    world.add(m); parts.push({ m, vel: new V3(Math.cos(a) * s, speed * up * rr(0.8, 1.8), Math.sin(a) * s), life: 0, max: rr(0.6, 1.1) });
+  }
+}
+function pillarFx(x, z, hex, big) {
+  const m = new T.Mesh(G('fxp', () => new T.CylinderGeometry(0.42, 0.42, 9, 14, 1, true)), addM(hex, 0.4)); m.position.set(x, 4.5, z); world.add(m);
+  fx.push({ m, life: 0, max: big ? 2.6 : 1.7, kind: 'pillar' });
+  const r = new T.Mesh(torus(0.5, 0.008, 4, 40), addM(hex, 0.7)); r.rotation.x = P / 2; r.position.set(x, 0.06, z); world.add(r);
+  fx.push({ m: r, life: 0, max: big ? 1.8 : 1.2, kind: 'ring', big });
+}
+
+/* ============ what the special things do ============ */
+function plantSeed(e, manual) {
+  const spots = [];
+  for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (canPlace('item', DEF.daisies, e.x + a, e.z + b)) spots.push([e.x + a, e.z + b]);
+  if (!spots.length) { if (manual) toast('<em>No free land within two tiles of it</em>', '', 2600); return false; }
+  const [x, z] = pickOne(spots), id = pickOne(['daisies', 'tulips', 'bush', 'daisies', 'tulips']);
+  const n = makeEntity({ k: 'item', id, x, z, r: (rand() * 4) | 0 }); n.pop = 0; S.found[id] = (S.found[id] || 0) + 1;
+  burst(ecx(e), 1.2, ecz(e), 6, '#8ff5d6', 1, 0.6); burst(cw(x), 0.2, cw(z), 8, '#8ff5d6', 0.9, 0.7); pillarFx(cw(x), cw(z), '#8ff5d6');
+  tone(784, 0.6, 0.05); tone(1175, 0.8, 0.04, 0.12); refreshHUD(); save(); return true;
+}
+function scoopWell(e) {
+  const n = Math.floor(e.st.fill || 0); if (n < 1) return;
+  e.st.fill -= n; S.dust += n; e.squash = 0.5;
+  const sp = screenOf(e.root); for (let i = 0; i < Math.min(n, 10); i++) setTimeout(() => { flyStar(sp.x + rr(-14, 14), sp.y - 30 + rr(-14, 14)); chime(); }, i * 70);
+  burst(ecx(e), 0.5, ecz(e), 10, C.gold, 1, 0.9); refreshHUD(); save();
+}
+function ringBowl(e) {
+  tone(196, 3.2, 0.12); tone(392, 2.8, 0.07, 0.02); tone(587.3, 2.4, 0.04, 0.05);
+  const list = motes.slice().sort((a, b) => Math.hypot(a.x - ecx(e), a.z - ecz(e)) - Math.hypot(b.x - ecx(e), b.z - ecz(e)));
+  list.forEach((m, i) => setTimeout(() => collectMote(m), 250 + i * 60));
+  if (!list.length) toast('<em>No stardust is lying about just now</em>', '', 2400);
+}
+function flipDay() {
+  const to = nightG > 0.5 ? 0.02 : 0.72; todGlide = { from: S.tod, to: to > S.tod ? to : to + 1, k: 0 };
+  tone(nightG > 0.5 ? 523 : 392, 1.4, 0.07); tone(nightG > 0.5 ? 784 : 262, 1.8, 0.05, 0.15);
+}
+function playCarousel(e) {
+  visitors.forEach(v => { v.dance = 7; v.beat = rand() * 1.2; });
+  [0, 2, 4, 2, 0, 2, 4, 5, 4, 2, 0, 2, 4, 5].forEach((n, i) => { tone(PENTA[n], 0.5, 0.07, i * 0.45, 'triangle'); tone(PENTA[n] / 2, 0.5, 0.04, i * 0.45); });
+  if (!visitors.length) toast('<em>The music plays, but nobody is here to dance</em>', '', 2800);
+}
+function whaleTick(e, dt) {
+  let w = e.st.w;
+  if (!w) { const root = new T.Group(), g = new T.Group(); root.add(g); g.scale.setScalar(1.2); const tail = buildWhale(g); root.traverse(o => { if (o.isMesh) o.receiveShadow = false; }); scene.add(root); w = e.st.w = { root, tail, a: rand() * TAU, lap: 0 }; }
+  w.a += dt * 0.15; w.lap += dt * 0.15;
+  const rad = islandR + 1.6;
+  w.root.position.set(Math.cos(w.a) * rad, 5.6 + Math.sin(t * 0.7) * 0.4, Math.sin(w.a) * rad);
+  w.root.rotation.set(0, -(w.a + P / 2), Math.sin(t * 0.7) * 0.08); w.tail.rotation.z = Math.sin(t * 2.4) * 0.35;
+  if (w.lap >= TAU) {
+    w.lap = 0; const cells = freeCells();
+    for (let i = 0; i < 8 && cells.length; i++) { const [x, z] = pickOne(cells); setTimeout(() => spawnMote(cw(x) + rr(-0.3, 0.3), cw(z) + rr(-0.3, 0.3), 3, 5), i * 140); }
+    tone(330, 1.6, 0.06, 0, 'triangle'); tone(247, 2, 0.05, 0.3, 'triangle');
+  }
+}
+function cometStreak() {
+  if (reduce) return;
+  const el = document.createElement('div'); el.className = 'comet'; document.body.appendChild(el);
+  el.animate([{ transform: 'translate(-12vw,4vh) rotate(22deg)', opacity: 0 }, { opacity: 1, offset: 0.25 }, { transform: 'translate(62vw,42vh) rotate(22deg)', opacity: 0 }], { duration: 1100, easing: 'ease-in' }).onfinish = () => el.remove();
+}
+function cometEvent(e) {
+  cometStreak(); tone(1568, 0.9, 0.04); tone(1175, 1.1, 0.04, 0.2);
+  setTimeout(() => { if (S) { launchCapsule(null); toast('<span class="label">Comet catcher</span><em>A comet left a capsule behind</em>', 'gold'); } }, 800);
+}
+
+/* ============ sound ============ */
+let ac = null, master = null;
+function ensureAudio() {
+  if (muted) return;
+  try {
+    if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); }
+    if (ac.state === 'suspended') ac.resume();
+  } catch (e) { ac = null; }
+}
+function tone(freq, dur, vol, delay, type) {
+  if (!ac || muted) return;
+  try {
+    const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.05);
+  } catch (e) {}
+}
+const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+let lastChime = 0;
+function chime() { const now = performance.now(); if (now - lastChime < 60) return; lastChime = now; const f = pickOne(PENTA); tone(f, 0.9, 0.09); tone(f * 2, 0.5, 0.025); }
+function thud() { tone(140, 0.25, 0.14, 0, 'triangle'); }
+function soft() { tone(392, 0.25, 0.05); }
+function fanfare(rar) {
+  [0, 2, 4, 5].slice(0, Math.min(4, rar + 1)).forEach((n, i) => tone(PENTA[n] * (rar > 2 ? 1 : 0.5), 1.1, 0.08, i * 0.1));
+  if (rar >= 3) tone(PENTA[5] * 2, 1.6, 0.04, 0.45);
+  if (rar === 4) [0, 2, 4, 5, 4, 5].forEach((n, i) => tone(PENTA[n] * 2, 1.4, 0.035, 0.7 + i * 0.14, 'triangle'));
+}
+
+/* ============ HUD ============ */
+let shownDust = 0;
+function refreshHUD() {
+  if (!S) return;
+  const cost = capsuleCost();
+  $('#costN').textContent = cost; $('#bCall').classList.toggle('short', S.dust < cost);
+  $('#satN').textContent = Object.values(S.stash).reduce((a, b) => a + b, 0);
+  $('#almN').textContent = `${ITEMS.filter(d => S.found[d.id]).length}/${ITEMS.length}`;
+}
+function toast(html, cls, ms) {
+  const el = document.createElement('div'); el.className = 'toast ' + (cls || ''); el.innerHTML = html;
+  const boxEl = $('#toasts'); boxEl.appendChild(el);
+  while (boxEl.children.length > 3) boxEl.firstChild.remove();
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 420); }, ms || 3400);
+}
+let revealTimer = 0;
+function showCard(cls, label, name, text, note, ms) {
+  const el = $('#reveal'); el.className = cls; el.hidden = false;
+  el.innerHTML = `<span class="label">${label}</span><em>${name}</em><p>${text}</p>${note ? `<small>${note}</small>` : ''}`;
+  el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  clearTimeout(revealTimer); revealTimer = setTimeout(() => { el.hidden = true; }, ms || 7000);
+}
+function showReveal(def, first, note) {
+  showCard('r' + def.rar, (first ? 'New find · ' : '') + RAR[def.rar].name, def.name, def.power, note, def.rar === 4 ? 9000 : 7000);
+  if (def.rar === 4 && !reduce) $('#flash').animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 1500, easing: 'ease-out' });
+}
+$('#reveal').onclick = () => { $('#reveal').hidden = true; };
+let hintTimer = 0, userMoved = false, tipIx = 0, tipClock = 0;
+const TIPS = ['Drag the ground to look around. Scroll or pinch to zoom.', 'Ground tiles from capsules make your island bigger.', 'Night things wake after dark, and travelers pay double to see them.', 'Rare and legendary finds each do something. Tap one to read what.', 'Some things come alive when they touch. The Almanac keeps a riddle for every scene.', 'A line of light crosses the island and plays what it touches. Across is time, and front to back is pitch.', 'Where a capsule lands shapes what is inside it.'];
+function refreshHint() {
+  let h;
+  if (aimOn) h = aimAt ? 'Tap the same tile again to land the capsule there.' : 'Choose where the capsule lands. Water pulls Shore finds, night pulls Night garden, and neighbours pull their own kind.';
+  else if (mode === 'move') h = drag && drag.tile ? 'Set the tile down on any empty spot touching the island.' : 'Drop it on any free tile.';
+  else if (ents.some(e => e.k === 'capsule' && e.fall == null)) h = 'A capsule has landed. Tap it to see what is inside.';
+  else if (motes.length > 2) h = 'Travelers leave stardust by things they like. Sweep over it to gather it.';
+  else if (sel) h = sel.g ? 'Tap the tile again and drag to move it, or store or sell it.' : 'Drag it to another tile, or use the buttons below.';
+  else if (S.dust >= capsuleCost() && S.drops < 3) h = 'You have enough stardust to call a capsule.';
+  else h = TIPS[tipIx % TIPS.length];
+  const el = $('#hint'); if (el.textContent !== h) el.textContent = h;
+}
+
+/* ============ selection and actions ============ */
+const selFrame = new T.Group(); selFrame.visible = false; world.add(selFrame);
+{ const m = new T.MeshBasicMaterial({ color: col('#ffd98a'), transparent: true, opacity: 0.9, depthWrite: false });
+  [[0, 0.5, 1, 0.05], [0, -0.5, 1, 0.05], [0.5, 0, 0.05, 1], [-0.5, 0, 0.05, 1]].forEach(([x, z, w, d]) => { const b = new T.Mesh(box(1, 1, 1), m); b.position.set(x, 0, z); b.scale.set(w + 0.05, 0.03, d + 0.05); selFrame.add(b); }); }
+const cursor = new T.Mesh(box(1, 0.02, 1), new T.MeshBasicMaterial({ color: col('#a9e6cf'), transparent: true, opacity: 0.5, depthWrite: false })); cursor.visible = false; world.add(cursor);
+const OKC = col('#9ff0c8'), BADC = col('#ff8f7c');
+function frameAt(x, z, s) { selFrame.position.set(cw(x) + (s - 1) / 2, 0.03, cw(z) + (s - 1) / 2); selFrame.scale.set(s * 0.96, 1, s * 0.96); }
+function select(o) {
+  sel = o; selFrame.visible = !!o; $('#selbar').hidden = !o;
+  if (!o) return;
+  const d = o.def, bar = $('#selbar');
+  bar.className = 'r' + d.rar;
+  $('#selName').textContent = d.name;
+  $('#selMeta').textContent = `${RAR[d.rar].name} · ${SETS.find(s => s.id === d.set).name}${o.g ? ' · ground' : d.water ? ' · floats' : d.night ? ' · wakes at night' : ''}`;
+  $('#bTurn').hidden = !!o.g; $('#selPower').hidden = !d.power; $('#selPower').textContent = d.power || '';
+  refreshSel();
+}
+function refreshSel() {
+  if (!sel) return;
+  const d = sel.def, act = $('#bAct');
+  $('#selVal').textContent = sellValue(d);
+  if (!sel.g) frameAt(sel.x, sel.z, sel.size); else frameAt(sel.x, sel.z, 1);
+  if (d.act && !sel.g) { act.hidden = false; act.textContent = d.actLabel(sel); act.disabled = !d.actReady(sel); } else act.hidden = true;
+  const line = sel.g ? '' : sceneLine(sel), sl = $('#selScene'); sl.hidden = !line; if (sl.textContent !== line) sl.textContent = line;
+}
+function selectTile(x, z) { select({ g: true, x, z, size: 1, def: DEF[ground[ix(x, z)]] }); }
+$('#bAct').onclick = () => { if (sel && sel.def.act && !sel.g && sel.def.actReady(sel)) { ensureAudio(); sel.def.act(sel); refreshSel(); save(); } };
+$('#bTurn').onclick = () => { if (!sel || sel.g) return; sel.rot = (sel.rot + 1) % 4; sel.squash = 0.4; place(sel); soft(); save(); };
+function takeSelected() {    // lifts the selected thing off the island; returns its definition, or null if it cannot go
+  if (!sel) return null;
+  const d = sel.def;
+  if (sel.g) {
+    if (objGrid[ix(sel.x, sel.z)]) { toast('<em>Move what is standing on it first</em>', '', 2400); return null; }
+    if (groundCount() <= 1) { toast('<em>Your island needs at least one tile</em>', '', 2400); return null; }
+    const x = sel.x, z = sel.z; ground[ix(x, z)] = null; select(null); rebuildGround(); burst(cw(x), 0.1, cw(z), 6, C.cream, 0.8, 0.5);
+  } else { const e = sel; burst(ecx(e), 0.3, ecz(e), 6, C.cream, 0.8, 0.5); removeEntity(e); }
+  return d;
+}
+$('#bStore').onclick = () => {
+  const d = takeSelected(); if (!d) return;
+  S.stash[d.id] = (S.stash[d.id] || 0) + 1; soft(); refreshHUD(); save();
+  toast(`<span class="label">Stored in your satchel</span><em>${d.name}</em>`);
+};
+$('#bSell').onclick = () => {
+  const sp = sel && screenOf(sel.g ? tileGroups[ix(sel.x, sel.z)] : sel.root), d = takeSelected(); if (!d) return;
+  S.dust += sellValue(d); flyStar(sp.x, sp.y); chime(); refreshHUD(); save();
+};
+
+/* ============ capsules ============ */
+function rollItem(forceRar, aff) {
+  let rar = forceRar;
+  if (!rar) {
+    S.pr++; S.pl++;
+    const boost = has('koi') ? 1.5 : 1, w = [0, RAR[1].w, RAR[2].w, RAR[3].w * boost, RAR[4].w * boost];
+    let roll = rand() * (w[1] + w[2] + w[3] + w[4]); rar = 1;
+    for (const k of [1, 2, 3, 4]) { if (roll < w[k]) { rar = k; break; } roll -= w[k]; }
+    if (S.pl >= 45) rar = 4; else if (S.pr >= 9 && rar < 3) rar = 3;
+  }
+  if (rar >= 3) S.pr = 0; if (rar === 4) S.pl = 0;
+  const list = ITEMS.filter(d => d.rar === rar), ws = list.map(d => (d.ground ? 2 : 1) * (aff ? aff[d.set] : S.favor === d.set && has('wayfinder') ? 2 : 1) * (!S.found[d.id] && has('wishLantern') ? 2 : 1));
+  let roll = rand() * ws.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < list.length; i++) { if (roll < ws[i]) return list[i]; roll -= ws[i]; }
+  return list[0];
+}
+function launchCapsule(cell, forceRar) {
+  if (!cell || !aimValid(cell.x, cell.z)) {
+    const c0 = { x: cellAt(pan.x), z: cellAt(pan.z) }; let best = 1e9; cell = null;
+    for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) if (aimValid(x, z)) { const d = Math.hypot(x - c0.x, z - c0.z) + rand() * 2.5; if (d < best) { best = d; cell = { x, z }; } }
+  }
+  if (!cell) {
+    const def = rollItem(forceRar), first = !S.found[def.id]; S.stash[def.id] = (S.stash[def.id] || 0) + 1; S.found[def.id] = (S.found[def.id] || 0) + 1;
+    announce(def, first, 'There was no free tile, so it went straight to your satchel.'); checkSet(def, first); refreshHUD(); save(); return;
+  }
+  const def = rollItem(forceRar, affinity(cell.x, cell.z)), e = makeEntity({ k: 'capsule', id: def.id, x: cell.x, z: cell.z });
+  e.fall = 0; e.fallH = 12; place(e); tone(880, 0.5, 0.05); tone(660, 0.6, 0.04, 0.12);
+  if (def.rar >= 3) tone(def.rar === 4 ? 1568 : 1175, 1.2, 0.05, 0.25);
+  refreshHUD(); save();
+}
+function announce(def, first, note) {
+  if (def.rar >= 3) showReveal(def, first, note);
+  else toast(`<span class="label">${first ? 'New find · ' : ''}${RAR[def.rar].name}</span><em>${def.name}</em>${note ? `<span class="label" style="margin:6px 0 0">${note}</span>` : ''}`, 'r' + def.rar, 3600);
+  fanfare(def.rar);
+}
+function checkSet(def, first) {
+  const set = SETS.find(s => s.id === def.set);
+  if (first && !S.sets.includes(set.id) && ITEMS.filter(d => d.set === set.id).every(d => S.found[d.id])) {
+    S.sets.push(set.id); S.dust += SET_REWARD;
+    setTimeout(() => { toast(`<span class="label">Set complete · ${SET_REWARD} stardust</span><em>${set.name}</em>`, 'gold', 5200); fanfare(4); }, 1200);
+  }
+}
+function reveal(def, x, z, bonus) {
+  const first = !S.found[def.id]; S.found[def.id] = (S.found[def.id] || 0) + 1;
+  let where = null, note = bonus ? 'Your lucky die found a second one in the capsule.' : '';
+  if (def.ground) {
+    where = nearestCell(x, z, (a, b) => isEdgeSpot(a, b));
+    if (where) { ground[ix(where.x, where.z)] = def.id; rebuildGround(); tilePops.push({ x: where.x, z: where.z, k: 0 }); selectTile(where.x, where.z); }
+  } else {
+    where = nearestCell(x, z, (a, b) => canPlace('item', def, a, b));
+    if (where) { const e = makeEntity({ k: 'item', id: def.id, x: where.x, z: where.z, r: (rand() * 4) | 0 }); e.pop = 0; select(e); }
+  }
+  if (!where) { S.stash[def.id] = (S.stash[def.id] || 0) + 1; note = (def.water ? 'It needs a free water tile' : 'There was no room for it') + ', so it is in your satchel.'; }
+  const wx = cw(where ? where.x : x) + (where && def.size === 2 ? 0.5 : 0), wz = cw(where ? where.z : z) + (where && def.size === 2 ? 0.5 : 0);
+  burst(wx, 0.3, wz, 12, C.gold, 1.5, 0.9); burst(wx, 0.3, wz, 6, C.cream, 1, 0.7);
+  if (def.rar >= 3) { pillarFx(wx, wz, def.rar === 4 ? '#ffe08a' : '#ff9d8a', def.rar === 4); burst(wx, 0.4, wz, 18, def.rar === 4 ? '#fff3b0' : '#ffb0a0', 2.2, 1.1); }
+  announce(def, first, note); checkSet(def, first);
+  if (!bonus && has('luckyDie') && rand() < 1 / 6) { ents.forEach(e => { if (e.id === 'luckyDie') e.st.roll = 1.4; }); setTimeout(() => { if (S) reveal(rollItem(0, inB(x, z) ? affinity(x, z) : null), x, z, true); }, 1300); }
+  refreshHUD(); save();
+}
+function openCapsule(c) { const def = c.def, x = c.x, z = c.z; removeEntity(c); reveal(def, x, z, false); }
+function placeFromStash(id) {
+  if (!S.stash[id]) return;
+  const def = DEF[id], c0 = { x: cellAt(pan.x), z: cellAt(pan.z) };
+  const where = def.ground ? nearestCell(c0.x, c0.z, (a, b) => isEdgeSpot(a, b)) : nearestCell(c0.x, c0.z, (a, b) => canPlace('item', def, a, b));
+  if (!where) { toast(`<em>${def.water ? 'It needs a free water tile' : def.size === 2 ? 'It needs four free tiles in a square' : 'There is no free tile for it'}</em>`, '', 2800); return; }
+  if (--S.stash[id] <= 0) delete S.stash[id];
+  if (def.ground) { ground[ix(where.x, where.z)] = id; rebuildGround(); tilePops.push({ x: where.x, z: where.z, k: 0 }); selectTile(where.x, where.z); }
+  else { const e = makeEntity({ k: 'item', id, x: where.x, z: where.z, r: 0 }); e.pop = 0; select(e); }
+  closePanel(); soft(); refreshHUD(); save();
+}
+
+/* ============ panels ============ */
+let panelKind = null, opener = null, almTab = 'finds';
+function openPanel(kind, from) { panelKind = kind; opener = from || document.activeElement; renderPanel(); $('#panel').hidden = false; $('#bClose').focus(); }
+function closePanel() { if (!panelKind) return; panelKind = null; $('#panel').hidden = true; if (opener && opener.focus) opener.focus(); }
+function renderPanel() {
+  const body = $('#pBody');
+  const tabs = `<div class="tabs" role="tablist"><button class="btn small" role="tab" data-tab="finds" aria-selected="${almTab === 'finds'}">Finds <span class="n">${ITEMS.filter(d => S.found[d.id]).length}/${ITEMS.length}</span></button><button class="btn small" role="tab" data-tab="scenes" aria-selected="${almTab === 'scenes'}">Scenes <span class="n">${S.scenes.length}/${SCENES.length}</span></button></div>`;
+  const wireTabs = () => body.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { almTab = b.dataset.tab; renderPanel(); body.scrollTop = 0; body.querySelector(`[data-tab="${almTab}"]`).focus(); }; });
+  if (panelKind === 'almanac' && almTab === 'scenes') {
+    $('#pTitle').textContent = 'Almanac';
+    $('#pNote').textContent = `Some things come alive when they touch, diagonals included. Each scene found earns ${SCENE_REWARD} stardust.`;
+    body.innerHTML = tabs + '<section class="set">' + SCENES.map(sc => {
+      const known = S.scenes.includes(sc.id), live = liveScenes.find(i => i.sc === sc), near = nearScenes.find(n => n.sc === sc);
+      const status = live ? (live.awake ? 'Alive now' : 'Asleep until dark') : near ? 'One thing short' : 'Not on the island';
+      return known
+        ? `<div class="scene${live && live.awake ? ' alive' : ''}"><div class="scene-top"><em>${sc.name}</em><span class="label">${status}</span></div><p>${sc.hint}</p><div class="scene-has">${sc.has.map(id => `<img src="${DEF[id].img}" alt="${DEF[id].name}" title="${DEF[id].name}">`).join('')}</div></div>`
+        : `<div class="scene unk"><div class="scene-top"><em>Undiscovered</em><span class="label">${sc.has.length} things${sc.night ? ' · after dark' : ''}</span></div><p>${sc.hint}</p><div class="scene-has">${sc.has.map(() => '<span class="q">?</span>').join('')}</div></div>`;
+    }).join('') + '</section>';
+    wireTabs();
+  } else if (panelKind === 'almanac') {
+    $('#pTitle').textContent = 'Almanac';
+    $('#pNote').textContent = `Everything capsules can bring. Finish a set for ${SET_REWARD} stardust.`;
+    body.innerHTML = tabs + SETS.map(set => {
+      const list = ITEMS.filter(d => d.set === set.id), got = list.filter(d => S.found[d.id]).length, done = got === list.length;
+      const powers = list.filter(d => d.power && S.found[d.id]);
+      return `<section class="set${done ? ' done' : ''}"><div class="set-head"><div><h3>${set.name}</h3><small>${set.note}</small></div><span class="label">${done ? 'Complete' : got + ' of ' + list.length}</span></div><div class="grid">` +
+        list.map(d => S.found[d.id]
+          ? `<div class="card r${d.rar}"><img src="${d.img}" alt=""><span>${d.name}</span><i>${RAR[d.rar].name}${S.found[d.id] > 1 ? ' &times;' + S.found[d.id] : ''}</i></div>`
+          : `<div class="card unk r${d.rar}" title="Not found yet"><div class="q">?</div><i>${RAR[d.rar].name}</i></div>`).join('') + '</div>' +
+        (powers.length ? '<ul class="powers">' + powers.map(d => `<li class="r${d.rar}"><b>${d.name}</b>${d.power}</li>`).join('') + '</ul>' : '') + '</section>';
+    }).join('') +
+      `<p class="odds">Capsule odds: common 70%, uncommon 22%, rare 6.5%, legendary 1.5%. Every ninth capsule is at least rare. Which set it comes from depends on where it lands. A second copy of something with a power adds nothing, unless the power works on the tiles around it.</p>
+       <div class="p-foot"><span class="label">Prototype tools</span><div class="row" id="tools">
+         <button class="btn small" data-tool="dust">Add 200 stardust</button><button class="btn small" data-tool="rare">Drop a rare</button>
+         <button class="btn small" data-tool="leg">Drop a legendary</button><button class="btn small" data-tool="day">Flip day and night</button>
+         <button class="btn small" data-tool="new">Start a new island</button></div></div>`;
+    body.querySelectorAll('[data-tool]').forEach(b => { b.onclick = () => tool(b.dataset.tool, b); }); wireTabs();
+  } else {
+    $('#pTitle').textContent = 'Satchel';
+    $('#pNote').textContent = 'Things you have put away. Placing one sets it down near the middle of your view.';
+    const ids = Object.keys(S.stash);
+    body.innerHTML = ids.length ? '<section class="set">' + ids.map(id => { const d = DEF[id];
+      return `<div class="entry"><img src="${d.img}" alt=""><div><em>${d.name}</em><span class="label">${RAR[d.rar].name} · &times;${S.stash[id]}</span></div><button class="btn small" data-place="${id}">Place</button></div>`; }).join('') + '</section>'
+      : '<p class="empty">Nothing stored. Tap something on the island and choose Store to put it away for later.</p>';
+    body.querySelectorAll('[data-place]').forEach(b => { b.onclick = () => placeFromStash(b.dataset.place); });
+  }
+}
+function tool(kind, btn) {
+  ensureAudio();
+  if (kind === 'dust') { S.dust += 200; refreshHUD(); chime(); }
+  else if (kind === 'rare' || kind === 'leg') { closePanel(); launchCapsule(null, kind === 'rare' ? 3 : 4); }
+  else if (kind === 'day') { closePanel(); flipDay(); }
+  else if (kind === 'new') {
+    const row = $('#tools'); row.innerHTML = '<span>Erase this island and everything on it?</span><button class="btn small" id="bErase">Erase it</button><button class="btn small" id="bKeep">Keep it</button>';
+    $('#bKeep').onclick = renderPanel;
+    $('#bErase').onclick = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} closePanel(); startWorld(null); toast('<span class="label">A new island</span><em>Fresh ground, same sky</em>'); };
+    $('#bErase').focus();
+  }
+  save();
+}
+$('#bAlmanac').onclick = e => (panelKind === 'almanac' ? closePanel() : openPanel('almanac', e.currentTarget));
+$('#bSatchel').onclick = e => (panelKind === 'satchel' ? closePanel() : openPanel('satchel', e.currentTarget));
+$('#bClose').onclick = closePanel;
+$('#bSound').onclick = () => { muted = !muted; $('#bSound').setAttribute('aria-pressed', String(!muted)); if (!muted) { ensureAudio(); soft(); } save(); };
+
+/* ============ camera and pointer ============ */
+const PITCH = Math.atan(1 / Math.SQRT2), pan = new V3();
+let zoom = 1, yaw = P / 4, yawTo = P / 4, viewH = 6.5;
+function resize() {
+  const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(w, h, false);
+  const sc = $('#stars'); sc.width = w; sc.height = h; const g = sc.getContext('2d'), rnd = mulberry32(11);
+  g.clearRect(0, 0, w, h);
+  for (let i = 0; i < 230; i++) { const r = rnd() < 0.15 ? 1.5 : 0.8; g.fillStyle = `rgba(244,236,255,${0.35 + rnd() * 0.6})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, r, 0, TAU); g.fill(); }
+  updateCamera();
+}
+function updateCamera() {
+  const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, asp = w / h;
+  viewH = Math.max(4.9, 4.5 / asp) / zoom;
+  camera.left = -viewH * asp; camera.right = viewH * asp; camera.top = viewH; camera.bottom = -viewH;
+  const D = 60, ty = -0.9 / zoom;
+  camera.position.set(pan.x + D * Math.cos(PITCH) * Math.sin(yaw), ty + D * Math.sin(PITCH), pan.z + D * Math.cos(PITCH) * Math.cos(yaw));
+  camera.lookAt(pan.x, ty, pan.z); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+}
+addEventListener('resize', resize);
+const ray = new T.Raycaster(), ndc = new T.Vector2();
+function setRay(x, y) { const r = canvas.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); }
+function groundPoint(x, y) { setRay(x, y); const o = ray.ray.origin, d = ray.ray.direction; if (Math.abs(d.y) < 1e-6) return null; const k = -o.y / d.y; return { x: o.x + d.x * k, z: o.z + d.z * k }; }
+function pick(x, y) { setRay(x, y); const es = ray.intersectObjects(pickables, false).map(h => h.object.userData.e); return es.find(e => e.k === 'capsule') || es[0] || null; }
+function panBy(dx, dy) {
+  const u = 2 * viewH / (canvas.clientHeight || innerHeight), f = dy * u / Math.sin(PITCH);
+  pan.x += -Math.cos(yaw) * dx * u - Math.sin(yaw) * f; pan.z += Math.sin(yaw) * dx * u - Math.cos(yaw) * f;
+  pan.x = clamp(pan.x, -H, H); pan.z = clamp(pan.z, -H, H);
+}
+const ptrs = new Map();
+let press = null, mode = null, drag = null, moved = 0, downAt = 0, px = 0, py = 0, pinch0 = 1, zoom0 = 1, pinchMid = null;
+const ghost = new T.Group(); ghost.visible = false; world.add(ghost);
+function beginMove(e) {
+  select(e); setOcc(e, false); drag = { e, ox: e.x, oz: e.z, valid: true }; mode = 'move'; e.lift = 0.3; cursor.visible = true; soft(); updateDrag();
+}
+function beginTileMove() {
+  if (objGrid[ix(sel.x, sel.z)]) { toast('<em>Move what is standing on it first</em>', '', 2400); mode = 'pan'; return; }
+  drag = { tile: true, sx: sel.x, sz: sel.z, x: sel.x, z: sel.z, id: ground[ix(sel.x, sel.z)], valid: true }; mode = 'move';
+  ghost.clear(); tileBody(ghost, sel.def, 0, mulberry32(3)); ghost.visible = true; cursor.visible = true; tileGroups[ix(sel.x, sel.z)].visible = false; selFrame.visible = false; soft(); updateDrag();
+}
+function updateDrag() {
+  const gp = groundPoint(px, py); if (!gp || !drag) return;
+  if (drag.tile) {
+    const x = cellAt(gp.x), z = cellAt(gp.z); drag.x = x; drag.z = z;
+    drag.valid = (x === drag.sx && z === drag.sz) || isEdgeSpot(x, z, { x: drag.sx, z: drag.sz });
+    ghost.position.set(cw(x), 0.35, cw(z)); cursor.position.set(cw(x), 0.02, cw(z)); cursor.scale.set(0.96, 1, 0.96);
+  } else {
+    const e = drag.e, s = e.size; e.x = Math.floor(gp.x + H - (s - 1) / 2); e.z = Math.floor(gp.z + H - (s - 1) / 2);
+    drag.valid = canPlace('item', e.def, e.x, e.z); place(e); frameAt(e.x, e.z, s);
+    cursor.position.set(ecx(e), 0.02, ecz(e)); cursor.scale.set(s * 0.96, 1, s * 0.96);
+  }
+  cursor.material.color.copy(drag.valid ? OKC : BADC);
+}
+function endDrag() {
+  if (!drag) return;
+  if (drag.tile) {
+    ghost.visible = false;
+    if (drag.valid && (drag.x !== drag.sx || drag.z !== drag.sz)) { ground[ix(drag.sx, drag.sz)] = null; ground[ix(drag.x, drag.z)] = drag.id; rebuildGround(); tilePops.push({ x: drag.x, z: drag.z, k: 0.5 }); selectTile(drag.x, drag.z); thud(); }
+    else { tileGroups[ix(drag.sx, drag.sz)].visible = true; selFrame.visible = true; }
+  } else {
+    const e = drag.e; if (!drag.valid) { e.x = drag.ox; e.z = drag.oz; } else thud();
+    e.lift = 0; e.squash = 0.5; setOcc(e, true); place(e); frameAt(e.x, e.z, e.size);
+  }
+  cursor.visible = false; drag = null; save();
+}
+canvas.addEventListener('pointerdown', e => {
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); ensureAudio();
+  if (ptrs.size === 2) { const p = [...ptrs.values()]; pinch0 = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1; zoom0 = zoom; pinchMid = { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; if (mode === 'move') endDrag(); mode = 'pinch'; return; }
+  if (ptrs.size > 2) return;
+  downAt = performance.now(); moved = 0; px = e.clientX; py = e.clientY; mode = null;
+  const hit = aimOn ? null : pick(px, py);      // while aiming, tall things must not block the tiles behind them
+  if (hit) press = { t: 'ent', e: hit };
+  else { const gp = groundPoint(px, py), c = gp && { x: cellAt(gp.x), z: cellAt(gp.z) }; press = sel && sel.g && c && c.x === sel.x && c.z === sel.z ? { t: 'tile', c } : { t: 'pan', c }; }
+  canvas.classList.add('grabbing'); sweep(px, py, e.pointerType === 'touch' ? 46 : 32);
+});
+canvas.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId), touch = e.pointerType === 'touch';
+  if (!p) {
+    sweep(e.clientX, e.clientY, 30); canvas.classList.toggle('point', !!pick(e.clientX, e.clientY));
+    if (aimOn && !aimAt && e.pointerType === 'mouse') { const gp = groundPoint(e.clientX, e.clientY), c = gp && { x: cellAt(gp.x), z: cellAt(gp.z) }, h = c && aimValid(c.x, c.z) ? c : null; if ((h && h.x) !== (aimHover && aimHover.x) || (h && h.z) !== (aimHover && aimHover.z)) { aimHover = h; refreshAim(); } }
+    return;
+  }
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+  if (mode === 'pinch') {
+    const a = [...ptrs.values()]; if (a.length > 1) { zoom = clamp(zoom0 * (Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1) / pinch0, 0.5, 2.2); const mid = { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 }; panBy(mid.x - pinchMid.x, mid.y - pinchMid.y); pinchMid = mid; updateCamera(); }
+    return;
+  }
+  moved += Math.abs(dx) + Math.abs(dy); px = e.clientX; py = e.clientY;
+  if (!mode && moved > 8 && press) {
+    if (aimOn) mode = 'pan';
+    else if (press.t === 'ent' && press.e.k === 'item') beginMove(press.e);
+    else if (press.t === 'tile') beginTileMove();
+    else mode = 'pan';
+  }
+  if (mode === 'pan') { panBy(dx, dy); userMoved = true; updateCamera(); }
+  else if (mode === 'move') updateDrag();
+  sweep(px, py, touch ? 46 : 32);
+});
+function endPointer(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId); canvas.classList.remove('grabbing'); ensureAudio();
+  if (mode === 'pinch') { if (ptrs.size === 0) mode = null; return; }
+  const tap = !mode && moved < 9 && performance.now() - downAt < 700 && e.type === 'pointerup';
+  if (mode === 'move') endDrag();
+  mode = null;
+  if (tap && press) onTap();
+  press = null;
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoom = clamp(zoom * Math.exp(-e.deltaY * 0.0012), 0.5, 2.2); updateCamera(); }, { passive: false });
+function turnView(dir) { yawTo += dir * P / 2; soft(); }
+$('#bRotL').onclick = () => { ensureAudio(); turnView(-1); };
+$('#bRotR').onclick = () => { ensureAudio(); turnView(1); };
+addEventListener('keydown', e => {
+  if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape') { if (panelKind) closePanel(); else if (aimOn) stopAim(); else select(null); return; }
+  if (panelKind) return;
+  if (k === 'q') turnView(-1); else if (k === 'e') turnView(1);
+  else if (k === 'r' && sel && !sel.g) $('#bTurn').click();
+  else if (document.activeElement === canvas || document.activeElement === document.body) {
+    if (k === 'arrowleft') panBy(60, 0); else if (k === 'arrowright') panBy(-60, 0); else if (k === 'arrowup') panBy(0, 60); else if (k === 'arrowdown') panBy(0, -60);
+    else if (k === '+' || k === '=') zoom = clamp(zoom * 1.12, 0.5, 2.2); else if (k === '-') zoom = clamp(zoom / 1.12, 0.5, 2.2); else return;
+    updateCamera(); e.preventDefault();
+  }
+});
+function onTap() {
+  if (aimOn) { aimTap(press.c); return; }
+  if (press.t === 'ent') {
+    const e = press.e;
+    if (e.k === 'capsule') { if (e.fall == null) openCapsule(e); }
+    else if (e !== sel) { select(e); e.squash = 0.35; soft(); }
+    return;
+  }
+  const c = press.c;
+  if (c && inB(c.x, c.z) && ground[ix(c.x, c.z)] && !objGrid[ix(c.x, c.z)] && !(sel && sel.g && sel.x === c.x && sel.z === c.z)) { selectTile(c.x, c.z); soft(); }
+  else select(null);
+}
+
+/* ============ thumbnails for the almanac ============ */
+function makeThumbs() {
+  const ts = new T.Scene(); ts.add(new T.HemisphereLight(col('#ffffff'), col('#7a6fb8'), 0.8));
+  const dl = new T.DirectionalLight(col('#fff0d6'), 0.9); dl.position.set(2, 4, 3); ts.add(dl);
+  const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 40);
+  renderer.setPixelRatio(1); renderer.setSize(128, 128, false);
+  for (const def of ITEMS) {
+    const g = new T.Group(); let upd = null, hgt = 0.2;
+    if (def.ground) { tileBody(g, def, 0, mulberry32(5)); g.position.y = 0.25; }
+    else {
+      const b = new T.Group(); b.scale.setScalar(def.scale || 1.12); g.add(b); upd = def.build(b); hgt = def.sz * 1.12;
+      if (def.water) add(g, box(0.96, 0.05, 0.96), waterMat, [0, -0.03, 0]);
+    }
+    if (upd) upd(def.night ? 1 : 0, 1.3, 0.016, { ph: 0, st: {}, fallH: 0, thumb: true });
+    ts.add(g);
+    const s = def.ground ? 0.8 : Math.max(hgt * 0.56 + 0.14, (def.size || 1) * 0.72);
+    cam.left = -s; cam.right = s; cam.top = s; cam.bottom = -s;
+    const cy = def.ground ? 0.1 : hgt * 0.44; cam.position.set(6, cy + 5.2, 6); cam.lookAt(0, cy, 0); cam.updateProjectionMatrix();
+    renderer.render(ts, cam);
+    const c = document.createElement('canvas'); c.width = c.height = 128; c.getContext('2d').drawImage(renderer.domElement, 0, 0);
+    def.img = c.toDataURL(); ts.remove(g);
+  }
+}
+
+/* ============ the loop ============ */
+let last = 0, cssNight = -1;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; t += dt;
+  if (!S) return;
+
+  // day and night
+  if (todGlide) { todGlide.k = Math.min(1, todGlide.k + dt / 2.4); S.tod = lerp(todGlide.from, todGlide.to, eOutCubic(todGlide.k)) % 1; if (todGlide.k >= 1) todGlide = null; }
+  else S.tod = (S.tod + dt / DAYLEN) % 1;
+  nightG = nightOf(S.tod);
+  const az = S.tod * TAU + 0.5, dusk = 4 * nightG * (1 - nightG);
+  sun.position.set(Math.cos(az) * 15, 17 - nightG * 4, Math.sin(az) * 15);
+  sun.color.copy(DAYCOL).lerp(NIGHTCOL, nightG).lerp(DUSKCOL, dusk * 0.55); sun.intensity = lerp(1.0, 0.36, nightG); hemi.intensity = lerp(0.55, 0.3, nightG);
+  if (Math.abs(nightG - cssNight) > 0.01) { cssNight = nightG; $('#night').style.opacity = nightG.toFixed(2); $('#stars').style.opacity = (0.3 + nightG * 0.7).toFixed(2); }
+
+  if (Math.abs(yawTo - yaw) > 0.0005) { yaw += (yawTo - yaw) * Math.min(1, dt * 8); updateCamera(); if (mode === 'move') updateDrag(); }
+
+  const zones = ents.filter(e => e.id === 'eclipseParasol');
+  for (let i = ents.length - 1; i >= 0; i--) {
+    const e = ents[i];
+    const shaded = zones.some(p => p !== e && Math.abs(p.x - e.x) <= 1 && Math.abs(p.z - e.z) <= 1);
+    e.night += ((shaded ? 1 : nightG) - e.night) * Math.min(1, dt * 4);
+    if (e.fall != null) {
+      e.fall += dt / 1.5; const k = Math.min(1, e.fall); e.fallH = (1 - k * k) * 12;
+      if (k >= 1) { e.fall = null; e.fallH = 0; e.squash = 1; burst(ecx(e), 0.15, ecz(e), 8, C.cream, 1.1, 0.4); thud(); }
+      place(e);
+    }
+    if (e.pop < 1) e.pop = Math.min(1, e.pop + dt / 0.5);
+    if (e.squash > 0) e.squash = Math.max(0, e.squash - dt * 3);
+    const p = e.pop < 1 ? Math.max(0.001, eOutBack(e.pop)) : 1, q = Math.sin(e.squash * TAU) * e.squash * 0.22;
+    if (e.pulse > 0) e.pulse = Math.max(0, e.pulse - dt * 4);
+    const pu = 1 + (e.pulse || 0) * 0.07;
+    e.root.scale.set(p * (1 + q * 0.6), p * (1 - q) * pu, p * (1 + q * 0.6));
+    if (e.k === 'item' && e.def.tick && !(drag && drag.e === e)) e.def.tick(e, dt);
+    if (e.upd) e.upd(e.night, t, dt, e);
+  }
+  if (sel) selFrame.children[0].material.opacity = 0.6 + 0.3 * Math.sin(t * 3.5);
+  for (let i = tilePops.length - 1; i >= 0; i--) {
+    const tp = tilePops[i], g = tileGroups[ix(tp.x, tp.z)]; tp.k += dt / 0.5;
+    if (!g || tp.k >= 1) { if (g) { g.scale.setScalar(1); g.position.y = 0; } tilePops.splice(i, 1); continue; }
+    g.scale.setScalar(Math.max(0.01, eOutBack(tp.k))); g.position.y = (1 - tp.k) * 0.6;
+  }
+
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) { spawnTimer = rr(6, 13) * (has('lighthouse') ? 0.5 : 1); if (visitors.filter(v => !v.sp.rabbit).length < visitorCap()) spawnVisitor(false); }
+  for (let i = visitors.length - 1; i >= 0; i--) updateVisitor(visitors[i], dt);
+  updateScenes(dt); musicTick();
+
+  for (let i = motes.length - 1; i >= 0; i--) {
+    const m = motes[i], age = t - m.born;
+    if (age > 75) { collectMote(m, false); continue; }
+    if (m.drop > 0) m.drop = Math.max(0, m.drop - dt * 3.5);
+    m.g.position.set(m.x, 0.26 + m.drop + Math.sin(t * 2 + m.born) * 0.04, m.z); m.g.rotation.y = t * 1.6 + m.born;
+    m.g.scale.setScalar(m.size * (age < 0.4 ? eOutBack(age / 0.4) : 1));
+  }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.life += dt;
+    if (p.life >= p.max) { world.remove(p.m); parts.splice(i, 1); continue; }
+    p.vel.y -= dt * 2.2; p.m.position.addScaledVector(p.vel, dt); p.vel.multiplyScalar(Math.pow(0.92, dt * 60)); p.m.scale.setScalar(1 - p.life / p.max);
+  }
+  for (let i = fx.length - 1; i >= 0; i--) {
+    const f = fx[i]; f.life += dt; const k = f.life / f.max;
+    if (k >= 1) { world.remove(f.m); fx.splice(i, 1); continue; }
+    if (f.kind === 'pillar') { f.m.material.opacity = 0.4 * (1 - k) * (1 - k); f.m.scale.set(1 + k * 0.6, 1, 1 + k * 0.6); }
+    else { f.m.scale.setScalar(1 + eOutCubic(k) * (f.big ? 7 : 4)); f.m.material.opacity = 0.7 * (1 - k); }
+  }
+
+  if (shownDust !== S.dust) { const d = S.dust - shownDust; shownDust += Math.abs(d) < 1 ? d : Math.sign(d) * Math.max(1, Math.round(Math.abs(d) * 0.18)); $('#dustN').textContent = shownDust; }
+  hintTimer -= dt; tipClock += dt; if (tipClock > 9) { tipClock = 0; tipIx++; }
+  if (hintTimer <= 0) { hintTimer = 0.4; refreshHint(); refreshHUD(); refreshSel(); refreshAim(); }
+  saveTimer -= dt; if (saveTimer <= 0) { saveTimer = 6; save(); }
+  renderer.render(scene, camera);
+}
+
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (!S) return;
+  if (document.hidden) { hiddenAt = Date.now(); save(); if (drone && droneOn) { droneOn = false; drone.g.gain.setTargetAtTime(0, ac.currentTime, 0.2); } }
+  else if (hiddenAt) { grantAway((Date.now() - hiddenAt) / 1000, 0); hiddenAt = 0; refreshHUD(); }
+});
+addEventListener('pagehide', () => { if (S) save(); });
+
+/* ============ boot ============ */
+function start(data) {
+  makeThumbs(); resize();
+  const d = data && data.v === 2 ? data : loadSaved();
+  if (d && d.muted) { muted = true; $('#bSound').setAttribute('aria-pressed', 'false'); }
+  if (d && d.music === false) { musicOn = false; $('#bMusic').setAttribute('aria-pressed', 'false'); }
+  startWorld(d);
+  $('#dustN').textContent = S.dust;
+  requestAnimationFrame(frame);
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => serialize());
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+window.__pp = { get S() { return S; }, SCENES, live: () => liveScenes, nearS: () => nearScenes, affinity, startAim, aimTap, landCapsule, audio: () => ({ ac, master, mBus, mStep, mLoop }), rebuildGround, objGrid, removeEntity, reveal, openCapsule, placed, ents, visitors, motes, ground, ITEMS, DEF, screenOf, makeEntity, canPlace, launchCapsule, rollItem, spawnMote, select, selectTile, flipDay, cw, ix, tileGroups: () => tileGroups, get night() { return nightG; } };
+})();
+</script>
+</body>
+</html>

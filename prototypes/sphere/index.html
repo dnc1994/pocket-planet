@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket Planet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Karla:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: one full-bleed planet; quiet star-atlas annotations pinned to the edges. One visual world, so one theme. */
+  --space-deep:#0f0c26;
+  --space:#1c1545;
+  --space-glow:#34276e;
+  --ink:#f4ecdc;
+  --ink-dim:rgba(244,236,220,.66);
+  --line:rgba(244,236,220,.24);
+  --gold:#ffd98a;
+  --coral:#f29b8a;
+  --display:"Instrument Serif","Iowan Old Style",Georgia,serif;
+  --body:"Karla","Avenir Next","Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:radial-gradient(120% 95% at 50% 42%,var(--space-glow) 0%,var(--space) 46%,var(--space-deep) 100%) var(--space-deep);
+  color:var(--ink);font:400 15px/1.45 var(--body);overflow:hidden;
+  -webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;
+}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#view.grabbing{cursor:grabbing}
+#view.point{cursor:pointer}
+#view:focus-visible{box-shadow:inset 0 0 0 2px var(--gold)}
+
+.label{font:700 .72rem/1 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim)}
+
+#top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;
+  padding:20px clamp(16px,3vw,32px);pointer-events:none}
+#top > *{pointer-events:auto}
+.brand h1{font:400 clamp(1.7rem,3.2vw,2.3rem)/1 var(--display);margin:0;letter-spacing:.005em}
+.brand h1 em{color:var(--gold)}
+.brand p{margin:.55em 0 0;max-width:30ch;color:var(--ink-dim);font-size:.9rem;text-wrap:balance;min-height:2.6em}
+.tally{display:flex;align-items:center;gap:14px}
+.dust{display:flex;align-items:baseline;gap:.45em;padding-right:14px;border-right:1px solid var(--line)}
+.dust svg{width:18px;height:18px;align-self:center;fill:var(--gold);filter:drop-shadow(0 0 6px rgba(255,217,138,.7))}
+.dust b{font:400 2.1rem/1 var(--display);font-variant-numeric:tabular-nums;min-width:1.6ch;text-align:right}
+.dust.bump b{animation:bump .3s ease-out}
+@keyframes bump{40%{transform:scale(1.18);color:var(--gold)}}
+.icon{appearance:none;background:none;border:1px solid var(--line);border-radius:50%;width:38px;height:38px;color:var(--ink);
+  display:grid;place-items:center;cursor:pointer}
+.icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.icon[aria-pressed="false"]{color:var(--ink-dim)}
+.icon[aria-pressed="false"] .wave{display:none}
+.icon[aria-pressed="true"] .mute{display:none}
+
+.btn{appearance:none;font:700 .74rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
+  background:rgba(22,16,56,.62);border:1px solid var(--line);border-radius:999px;padding:.95em 1.25em;cursor:pointer;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:inline-flex;align-items:center;gap:.7em;white-space:nowrap;
+  transition:border-color .15s,background .15s,transform .15s}
+.btn:hover{border-color:rgba(244,236,220,.6)}
+.btn:active{transform:translateY(1px)}
+.btn .n{font:400 1.05rem/1 var(--display);letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums;color:var(--gold)}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#2a1f52}
+.btn.primary .n{color:#2a1f52;display:inline-flex;align-items:center;gap:.25em}
+.btn.primary .n svg{width:11px;height:11px;fill:currentColor}
+.btn.primary.short{background:rgba(22,16,56,.62);color:var(--ink-dim);border-color:var(--line)}
+.btn.primary.short .n{color:var(--ink-dim)}
+.btn.nudge{animation:nudge .32s}
+@keyframes nudge{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.btn.small{padding:.75em 1em}
+.btn:focus-visible,.icon:focus-visible,.x:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+#dock{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:12px;
+  padding:0 16px 22px;pointer-events:none}
+#dock > *{pointer-events:auto}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#selbar{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:10px 14px;padding:10px 12px 10px 20px;
+  background:rgba(22,16,56,.72);border:1px solid var(--line);border-radius:24px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);max-width:100%}
+.sel-name{display:flex;flex-direction:column;gap:5px;margin-right:6px}
+.sel-name em{font:italic 400 1.35rem/1 var(--display)}
+
+#toasts{position:fixed;top:92px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;
+  pointer-events:none;width:min(92vw,440px)}
+.toast{background:rgba(22,16,56,.8);border:1px solid var(--line);border-radius:16px;padding:10px 18px;text-align:center;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:tin .35s ease-out both}
+.toast.out{animation:tout .4s ease-in both}
+.toast em{font:italic 400 1.3rem/1.1 var(--display);display:block}
+.toast .label{display:block;margin-bottom:5px}
+.toast.r3 .label,.toast.r4 .label,.toast.gold .label{color:var(--gold)}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+@keyframes tout{to{opacity:0;transform:translateY(-8px)}}
+
+.fly{position:fixed;left:0;top:0;width:14px;height:14px;margin:-7px 0 0 -7px;pointer-events:none;z-index:5}
+.fly svg{width:100%;height:100%;fill:var(--gold);filter:drop-shadow(0 0 5px rgba(255,217,138,.9))}
+
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(390px,100%);background:rgba(17,13,44,.9);border-left:1px solid var(--line);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;flex-direction:column;z-index:10;
+  animation:pin .28s ease-out both;user-select:text;-webkit-user-select:text}
+@keyframes pin{from{opacity:0;transform:translateX(24px)}}
+.p-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:22px 22px 14px}
+.p-head h2{font:400 2rem/1 var(--display);margin:0}
+.p-head p{margin:.5em 0 0;color:var(--ink-dim);font-size:.9rem;max-width:28ch}
+.x{appearance:none;background:none;border:1px solid var(--line);color:var(--ink);border-radius:50%;width:36px;height:36px;
+  font:400 1.2rem/1 var(--body);cursor:pointer;flex:none}
+.p-body{overflow-y:auto;padding:0 22px 26px;flex:1}
+.set{margin-top:20px}
+.set-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.set-head h3{font:400 1.35rem/1 var(--display);margin:0}
+.set-head small{display:block;color:var(--ink-dim);font-size:.82rem;margin-top:4px}
+.set.done .set-head .label{color:var(--gold)}
+.entry{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid rgba(244,236,220,.09)}
+.entry img,.entry .q{width:52px;height:52px;border-radius:50%;display:block}
+.entry img{background:radial-gradient(circle at 50% 60%,rgba(255,255,255,.12),rgba(255,255,255,.03))}
+.entry .q{border:1px dashed var(--line);display:grid;place-items:center;font:400 1.2rem var(--display);color:var(--ink-dim)}
+.entry em{font:italic 400 1.2rem/1.1 var(--display);display:block}
+.entry .label{display:block;margin-top:6px;font-size:.66rem}
+.entry.unk em{color:var(--ink-dim)}
+.entry .cnt{font:400 1.1rem var(--display);color:var(--ink-dim);font-variant-numeric:tabular-nums}
+.pip{display:inline-block;width:6px;height:6px;transform:rotate(45deg);margin-right:5px;background:var(--ink-dim)}
+.r2 .pip{background:#a9dcc6}.r3 .pip{background:var(--coral)}.r4 .pip{background:var(--gold)}
+.empty{color:var(--ink-dim);margin-top:22px;max-width:30ch}
+.p-foot{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--ink-dim);font-size:.88rem}
+
+#fatal{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px}
+#fatal p{max-width:36ch;color:var(--ink-dim)}
+#fatal h2{font:400 2rem var(--display);margin:0 0 .4em}
+
+@media (max-width:640px){
+  #top{padding:14px 16px}
+  .brand p{font-size:.84rem;max-width:22ch}
+  .dust b{font-size:1.7rem}
+  .dust .label{display:none}
+  #toasts{top:104px}
+  #dock{padding-bottom:14px}
+  #selbar{padding:12px 14px}
+  .sel-name{flex-basis:100%;align-items:center;margin:0}
+  .btn{padding:.9em 1.05em;font-size:.7rem}
+  #panel{top:auto;left:0;width:100%;height:66%;border-left:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0}
+  @keyframes pin{from{opacity:0;transform:translateY(24px)}}
+}
+@media (prefers-reduced-motion:reduce){
+  .toast,.toast.out,#panel,.dust.bump b,.btn.nudge{animation:none}
+}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Your pocket planet. Drag or use the arrow keys to spin it."></canvas>
+
+<header id="top">
+  <div class="brand">
+    <h1>Pocket <em>Planet</em></h1>
+    <p id="hint">Drag to spin your planet.</p>
+  </div>
+  <div class="tally">
+    <div class="dust" id="dust" title="Stardust">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z"/></svg>
+      <b id="dustN">0</b><span class="label">stardust</span>
+    </div>
+    <button class="icon" id="bSound" aria-pressed="true" aria-label="Sound" title="Sound">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path class="wave" d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
+  </div>
+</header>
+
+<div id="toasts" aria-live="polite"></div>
+
+<div id="dock">
+  <div id="selbar" hidden>
+    <div class="sel-name"><em id="selName"></em><span class="label" id="selMeta"></span></div>
+    <button class="btn small" id="bTurn">Turn</button>
+    <button class="btn small" id="bStore">Store</button>
+    <button class="btn small" id="bSell">Sell <span class="n" id="selVal"></span></button>
+  </div>
+  <div class="row">
+    <button class="btn primary" id="bCall">Call a capsule <span class="n"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z"/></svg><span id="costN">10</span></span></button>
+    <button class="btn" id="bSatchel">Satchel <span class="n" id="satN">0</span></button>
+    <button class="btn" id="bAlmanac">Almanac <span class="n" id="almN">0/20</span></button>
+  </div>
+</div>
+
+<aside id="panel" hidden aria-labelledby="pTitle">
+  <div class="p-head">
+    <div><h2 id="pTitle"></h2><p id="pNote"></p></div>
+    <button class="x" id="bClose" aria-label="Close">&times;</button>
+  </div>
+  <div class="p-body" id="pBody"></div>
+</aside>
+
+<div id="fatal" hidden><div><h2>The planet could not load</h2><p>This game needs WebGL, and the browser did not provide it. Try a recent version of Chrome, Safari, Firefox or Edge with hardware acceleration turned on.</p></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+if (!window.THREE) { $('#fatal').hidden = false; return; }
+const T = THREE, V3 = T.Vector3;
+const canvas = $('#view');
+let renderer;
+try { renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }); }
+catch (e) { $('#fatal').hidden = false; return; }
+
+/* ============ constants ============ */
+const R = 5, ITEM_SCALE = 1.6, DAY = 260, SAVE_KEY = 'pocket-planet-v1';
+const TAU = Math.PI * 2, Y = new V3(0, 1, 0), XW = new V3(1, 0, 0);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rand = Math.random, rr = (a, b) => a + rand() * (b - a), pickOne = a => a[Math.floor(rand() * a.length)];
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+const eOutBack = x => 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2);
+const eOutCubic = x => 1 - Math.pow(1 - x, 3);
+const col = hex => new T.Color(hex).convertSRGBToLinear();
+
+const C = { trunk:'#8b6b5c', leaf:'#5fb590', leaf2:'#7ac8a2', pine:'#4a9a8a', pine2:'#5cab97', pink:'#f5b3c8', pink2:'#f9cbd8',
+  wood:'#ab8568', dark:'#4a3d6b', stone:'#b3a9cf', stone2:'#9a90bb', cream:'#fff3df', coral:'#f08f80', gold:'#ffd27a',
+  yellow:'#f7c955', peach:'#f4a97f', lilac:'#c4b2ee', green:'#6cc59a', brass:'#d8a65e', white:'#ffffff' };
+
+/* ============ renderer, scene ============ */
+renderer.outputEncoding = T.sRGBEncoding;
+renderer.setClearColor(0x000000, 0);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+const scene = new T.Scene();
+const camera = new T.PerspectiveCamera(30, 1, 0.5, 400);
+const system = new T.Group(); scene.add(system);     // everything the player spins
+const planet = new T.Group(); system.add(planet);
+const sunPivot = new T.Group(); system.add(sunPivot); // turns once a day
+
+scene.add(new T.HemisphereLight(col('#9c9aee'), col('#352d66'), 0.4));
+const sun = new T.DirectionalLight(col('#fff0d6'), 1.02);
+sun.position.set(30, 8, 0); sunPivot.add(sun); scene.add(sun.target);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -7.6, right: 7.6, top: 7.6, bottom: -7.6, near: 1, far: 60 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+const SUN0 = new V3(30, 8, 0).normalize();
+
+function dotTexture(stops) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  stops.forEach(([o, a]) => gr.addColorStop(o, `rgba(255,255,255,${a})`));
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return new T.CanvasTexture(c);
+}
+const glowTex = dotTexture([[0, 1], [0.25, 0.55], [0.6, 0.13], [1, 0]]);
+const sunTex = dotTexture([[0, 1], [0.12, 1], [0.2, 0.5], [0.5, 0.1], [1, 0]]);
+
+// sun, moon, the moon's path
+const sunSprite = new T.Sprite(new T.SpriteMaterial({ map: sunTex, color: col('#ffe6b0'), blending: T.AdditiveBlending, transparent: true, depthWrite: false }));
+sunSprite.position.copy(SUN0).multiplyScalar(80); sunSprite.scale.setScalar(26); sunPivot.add(sunSprite);
+const moon = new T.Mesh(new T.IcosahedronGeometry(0.42, 1), new T.MeshStandardMaterial({ color: col('#efe6ff'), emissive: col('#cfc3f5'), emissiveIntensity: 0.75, flatShading: true, roughness: 1 }));
+moon.position.set(-8.6, -1.4, 0); sunPivot.add(moon);
+{
+  const pts = []; for (let i = 0; i <= 160; i++) { const a = i / 160 * TAU; pts.push(new V3(Math.cos(a) * 8.6, -1.4, Math.sin(a) * 8.6)); }
+  const ring = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineDashedMaterial({ color: col('#f4ecdc'), transparent: true, opacity: 0.2, dashSize: 0.12, gapSize: 0.2 }));
+  ring.computeLineDistances(); system.add(ring);
+}
+// stars
+{
+  const rnd = mulberry32(7);
+  for (const [count, size, op] of [[700, 1.3, 0.7], [160, 2.4, 0.95]]) {
+    const p = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const u = rnd() * 2 - 1, a = rnd() * TAU, s = Math.sqrt(1 - u * u);
+      p[i * 3] = s * Math.cos(a) * 150; p[i * 3 + 1] = u * 150; p[i * 3 + 2] = s * Math.sin(a) * 150;
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3));
+    system.add(new T.Points(g, new T.PointsMaterial({ color: col('#f1e8ff'), size: size, sizeAttenuation: false, transparent: true, opacity: op, depthWrite: false })));
+  }
+}
+// atmosphere: a rim on the planet and a soft halo beyond it, both brighter on the day side
+const sunWorld = new V3();
+function airMaterial(side, frag) {
+  return new T.ShaderMaterial({
+    uniforms: { sunDir: { value: sunWorld }, tint: { value: col('#a6d2ff') } },
+    vertexShader: 'varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position,1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'uniform vec3 sunDir; uniform vec3 tint; varying vec3 vN; varying vec3 vP; void main(){ vec3 V = normalize(cameraPosition - vP); float d = dot(normalize(vN), V); float lit = 0.3 + 0.7 * smoothstep(-0.45, 0.6, dot(normalize(vP), sunDir)); ' + frag + ' gl_FragColor = vec4(tint * a * lit, a * lit); }',
+    side, transparent: true, depthWrite: false, blending: T.AdditiveBlending
+  });
+}
+system.add(new T.Mesh(new T.IcosahedronGeometry(R * 1.05, 5), airMaterial(T.FrontSide, 'float a = smoothstep(0.0, 0.3, d) * pow(1.0 - clamp(d,0.0,1.0), 3.0) * 1.1;')));
+system.add(new T.Mesh(new T.IcosahedronGeometry(R * 1.42, 5), airMaterial(T.BackSide, 'float a = pow(clamp(-d / 0.71, 0.0, 1.0), 2.6) * 0.62;')));
+
+/* ============ terrain ============ */
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function makeNoise(seed) {
+  const rnd = mulberry32(seed), p = new Uint8Array(512), g = new Float32Array(256), a = [];
+  for (let i = 0; i < 256; i++) a.push(i);
+  for (let i = 255; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const s = a[i]; a[i] = a[j]; a[j] = s; }
+  for (let i = 0; i < 512; i++) p[i] = a[i & 255];
+  for (let i = 0; i < 256; i++) g[i] = rnd() * 2 - 1;
+  const f = t => t * t * t * (t * (t * 6 - 15) + 10), L = (a, b, t) => a + (b - a) * t;
+  return (x, y, z) => {
+    const X = Math.floor(x), Yf = Math.floor(y), Z = Math.floor(z), u = f(x - X), v = f(y - Yf), w = f(z - Z);
+    const xi = X & 255, yi = Yf & 255, zi = Z & 255;
+    const h = (i, j, k) => g[p[p[p[(xi + i) & 255] + ((yi + j) & 255)] + ((zi + k) & 255)]];
+    return L(L(L(h(0,0,0), h(1,0,0), u), L(h(0,1,0), h(1,1,0), u), v), L(L(h(0,0,1), h(1,0,1), u), L(h(0,1,1), h(1,1,1), u), v), w);
+  };
+}
+let elevRaw = () => 0;
+function makeElev(seed) {
+  const n = makeNoise(seed), ox = seed % 97 * 0.37, oy = seed % 89 * 0.21, oz = seed % 83 * 0.53;
+  const raw = (x, y, z) => n(x * 1.3 + ox, y * 1.3 + oy, z * 1.3 + oz) * 0.62 + n(x * 2.7 + oy, y * 2.7 + oz, z * 2.7 + ox) * 0.27 + n(x * 5.5 + oz, y * 5.5 + ox, z * 5.5 + oy) * 0.11;
+  const vals = [], N = 4000;
+  for (let i = 0; i < N; i++) { const yy = 1 - 2 * (i + 0.5) / N, s = Math.sqrt(1 - yy * yy), a = i * 2.399963; vals.push(raw(s * Math.cos(a), yy, s * Math.sin(a))); }
+  vals.sort((a, b) => a - b);
+  const sea = vals[Math.floor(N * 0.3)];
+  elevRaw = (x, y, z) => { const e = raw(x, y, z) - sea; return e > 0 ? 0.3 * Math.tanh(e * 2.2) : e * 0.75; };
+}
+const elev = d => elevRaw(d.x, d.y, d.z);
+const isLand = d => elev(d) > 0.025;
+const isWater = d => elev(d) < -0.05;
+const groundR = d => R + Math.max(0, elev(d));
+
+const terrainMat = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 });
+const BANDS = [[-9, '#c9b9a4'], [-0.03, '#e9d3b4'], [0.0, '#f7dcc0'], [0.03, '#f4dfbd'], [0.045, '#aee3c2'], [0.17, '#86cba6'], [0.238, '#9ccdb6'], [0.27, '#bbb0dd'], [0.295, '#e2daf8'], [9, '#e2daf8']].map(([h, c]) => [h, col(c)]);
+let terrain = null;
+function buildTerrain() {
+  if (terrain) { planet.remove(terrain); terrain.geometry.dispose(); }
+  const geo = new T.IcosahedronGeometry(1, 22), pos = geo.attributes.position, n = pos.count;
+  const cols = new Float32Array(n * 3), hs = new Float32Array(n), v = new V3(), c = new T.Color(), rnd = mulberry32(S.seed + 5);
+  for (let i = 0; i < n; i++) { v.fromBufferAttribute(pos, i).normalize(); hs[i] = elev(v); v.multiplyScalar(R + hs[i]); pos.setXYZ(i, v.x, v.y, v.z); }
+  for (let i = 0; i < n; i += 3) {
+    const h = (hs[i] + hs[i + 1] + hs[i + 2]) / 3;
+    let b = 0; while (h > BANDS[b + 1][0]) b++;
+    c.copy(BANDS[b][1]).lerp(BANDS[b + 1][1], clamp((h - BANDS[b][0]) / (BANDS[b + 1][0] - BANDS[b][0]), 0, 1)).multiplyScalar(0.95 + rnd() * 0.1);
+    for (let k = 0; k < 3; k++) { cols[(i + k) * 3] = c.r; cols[(i + k) * 3 + 1] = c.g; cols[(i + k) * 3 + 2] = c.b; }
+  }
+  geo.setAttribute('color', new T.BufferAttribute(cols, 3));
+  geo.deleteAttribute('uv'); geo.computeVertexNormals();
+  terrain = new T.Mesh(geo, terrainMat); terrain.receiveShadow = true; planet.add(terrain);
+}
+const water = new T.Mesh(new T.IcosahedronGeometry(R + 0.004, 16), new T.MeshPhongMaterial({ color: col('#62bccb'), specular: col('#2e2e2e'), shininess: 45, transparent: true, opacity: 0.84 }));
+water.receiveShadow = true; planet.add(water);
+// unseen ball just under the surface, so the planet shades its own night side
+const shade = new T.Mesh(new T.IcosahedronGeometry(R - 0.05, 4), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+shade.castShadow = true; planet.add(shade);
+
+/* ============ mesh helpers ============ */
+const geoCache = {}, matCache = {};
+const G = (key, make) => geoCache[key] || (geoCache[key] = make());
+const ico = (r, d = 0) => G(`i${r}_${d}`, () => new T.IcosahedronGeometry(r, d));
+const cyl = (rt, rb, h, s = 6) => G(`c${rt}_${rb}_${h}_${s}`, () => new T.CylinderGeometry(rt, rb, h, s));
+const cone = (r, h, s = 6) => G(`k${r}_${h}_${s}`, () => new T.ConeGeometry(r, h, s));
+const box = (w, h, d) => G(`b${w}_${h}_${d}`, () => new T.BoxGeometry(w, h, d));
+const torus = (r, t, rs, ts) => G(`t${r}_${t}_${rs}_${ts}`, () => new T.TorusGeometry(r, t, rs, ts));
+const M = hex => matCache[hex] || (matCache[hex] = new T.MeshStandardMaterial({ color: col(hex), flatShading: true, roughness: 0.9, metalness: 0 }));
+const basicM = hex => matCache['b' + hex] || (matCache['b' + hex] = new T.MeshBasicMaterial({ color: col(hex) }));
+const glowM = (base, emis) => new T.MeshStandardMaterial({ color: col(base), emissive: col(emis), emissiveIntensity: 0, flatShading: true, roughness: 0.7 });
+function add(g, geo, mat, p, r, s) {
+  const m = new T.Mesh(geo, mat);
+  if (p) m.position.set(p[0], p[1], p[2]);
+  if (r) m.rotation.set(r[0], r[1], r[2]);
+  if (s != null) { if (typeof s === 'number') m.scale.setScalar(s); else m.scale.set(s[0], s[1], s[2]); }
+  m.castShadow = m.receiveShadow = true; g.add(m); return m;
+}
+function glow(g, hex, size, x, y, z) {
+  const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: col(hex), blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }));
+  s.scale.setScalar(size); s.position.set(x, y, z); g.add(s); return s;
+}
+const poolGeo = new T.CircleGeometry(1, 24);
+function pool(g, hex, size) {
+  const m = new T.Mesh(poolGeo, new T.MeshBasicMaterial({ map: glowTex, color: col(hex), blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.07; m.scale.setScalar(size); g.add(m); return m;
+}
+
+/* ============ the twenty finds ============ */
+const RAR = { 1: { name: 'Common', w: 62, sell: 4, val: 1 }, 2: { name: 'Uncommon', w: 26, sell: 8, val: 2 }, 3: { name: 'Rare', w: 10, sell: 18, val: 3 }, 4: { name: 'Mythic', w: 2, sell: 45, val: 5 } };
+const SETS = [
+  { id: 'grove', name: 'Grove', note: 'Things that grow' },
+  { id: 'camp', name: 'Camp', note: 'Somewhere to sit a while' },
+  { id: 'night', name: 'Night garden', note: 'Asleep by day, awake in the dark' },
+  { id: 'wayfarer', name: 'Wayfarer', note: 'For finding the way' }
+];
+const SET_REWARD = 60;
+const ITEMS = [
+  { id: 'roundTree', name: 'Round tree', set: 'grove', rar: 1, r: 0.42, sz: 1.1, build(g) {
+      add(g, cyl(0.07, 0.1, 0.5), M(C.trunk), [0, 0.25, 0]);
+      add(g, ico(0.36, 1), M(C.leaf), [0, 0.74, 0]); add(g, ico(0.24, 1), M(C.leaf2), [0.22, 0.58, 0.1]); add(g, ico(0.22, 1), M(C.leaf2), [-0.2, 0.6, -0.08]);
+  } },
+  { id: 'pine', name: 'Pine', set: 'grove', rar: 1, r: 0.36, sz: 1.2, build(g) {
+      add(g, cyl(0.06, 0.08, 0.3), M(C.trunk), [0, 0.15, 0]);
+      add(g, cone(0.34, 0.46, 7), M(C.pine), [0, 0.5, 0]); add(g, cone(0.27, 0.4, 7), M(C.pine2), [0, 0.78, 0]); add(g, cone(0.19, 0.34, 7), M(C.pine), [0, 1.03, 0]);
+  } },
+  { id: 'bush', name: 'Berry bush', set: 'grove', rar: 1, r: 0.34, sz: 0.5, build(g) {
+      add(g, ico(0.26, 1), M(C.leaf2), [0, 0.18, 0], null, [1.2, 0.8, 1.1]); add(g, ico(0.17, 1), M(C.leaf), [0.22, 0.13, 0.1]);
+      [[0.1, 0.36, 0.12], [-0.16, 0.3, 0.14], [0.02, 0.28, 0.27], [-0.05, 0.38, -0.08], [0.29, 0.24, 0.16], [0.2, 0.3, -0.12], [-0.25, 0.24, -0.06]].forEach(p => add(g, ico(0.04), M('#e8697c'), p));
+  } },
+  { id: 'sunflowers', name: 'Sunflower patch', set: 'grove', rar: 2, r: 0.36, sz: 0.85, build(g) {
+      const heads = [];
+      [[0, 0, 0.62], [0.2, 0.08, 0.48], [-0.17, -0.06, 0.52]].forEach(([x, z, h], i) => {
+        add(g, cyl(0.016, 0.022, h, 5), M(C.green), [x, h / 2, z]);
+        add(g, ico(0.05), M(C.green), [x + 0.05, h * 0.45, z], null, [1.4, 0.4, 0.8]);
+        const hd = new T.Group(); hd.position.set(x, h, z); hd.rotation.y = i * 0.5 - 0.5; g.add(hd);
+        const tilt = new T.Group(); hd.add(tilt); heads.push(tilt);
+        add(tilt, cyl(0.11, 0.11, 0.025, 9), M(C.yellow), [0, 0, 0.02], [Math.PI / 2, 0, 0]);
+        add(tilt, cyl(0.05, 0.05, 0.04, 7), M('#8a5a44'), [0, 0, 0.03], [Math.PI / 2, 0, 0]);
+      });
+      return night => heads.forEach(h => { h.rotation.x = -0.55 + night * 1.3; });
+  } },
+  { id: 'blossom', name: 'Blossom tree', set: 'grove', rar: 3, r: 0.46, sz: 1.2, build(g) {
+      add(g, cyl(0.07, 0.11, 0.46), M('#7d5c68'), [0, 0.23, 0]); add(g, cyl(0.04, 0.06, 0.36), M('#7d5c68'), [0.13, 0.55, 0], [0, 0, -0.6]);
+      add(g, ico(0.38, 1), M(C.pink), [0, 0.82, 0]); add(g, ico(0.26, 1), M(C.pink2), [0.32, 0.72, 0.05]); add(g, ico(0.24, 1), M(C.pink2), [-0.24, 0.68, 0.1]); add(g, ico(0.2, 1), M(C.pink), [0.05, 1.0, -0.12]);
+      [[0.36, 0.2], [-0.3, 0.3], [0.1, -0.4], [-0.42, -0.1], [0.44, -0.2], [0.02, 0.44]].forEach(([x, z]) => add(g, cyl(0.035, 0.035, 0.008, 5), M(C.pink2), [x, 0.03, z]));
+  } },
+  { id: 'logBench', name: 'Log bench', set: 'camp', rar: 1, r: 0.4, sz: 0.5, build(g) {
+      add(g, cyl(0.11, 0.11, 0.72, 7), M(C.wood), [0, 0.2, 0], [0, 0, Math.PI / 2]);
+      add(g, cyl(0.075, 0.075, 0.725, 7), M('#d9b896'), [0, 0.2, 0], [0, 0, Math.PI / 2]);
+      add(g, box(0.08, 0.14, 0.22), M(C.trunk), [0.22, 0.07, 0]); add(g, box(0.08, 0.14, 0.22), M(C.trunk), [-0.22, 0.07, 0]);
+  } },
+  { id: 'tent', name: 'Tent', set: 'camp', rar: 1, r: 0.46, sz: 0.65, build(g) {
+      add(g, cone(0.42, 0.5, 4), M(C.peach), [0, 0.25, 0], [0, Math.PI / 4, 0], [1, 1, 1.2]);
+      add(g, cone(0.13, 0.3, 4), M(C.dark), [0, 0.15, 0.262], [-0.62, 0, 0], [1, 1, 0.1]);
+      add(g, ico(0.03), M(C.cream), [0, 0.52, 0]);
+  } },
+  { id: 'campfire', name: 'Campfire', set: 'camp', rar: 2, night: 1, r: 0.34, sz: 0.5, build(g) {
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; add(g, ico(0.065), M(i % 2 ? C.stone : C.stone2), [Math.cos(a) * 0.2, 0.04, Math.sin(a) * 0.2], [a, a * 2, 0]); }
+      add(g, cyl(0.035, 0.035, 0.3, 5), M(C.trunk), [0, 0.06, 0], [Math.PI / 2, 0, 0.5]); add(g, cyl(0.035, 0.035, 0.3, 5), M(C.trunk), [0, 0.08, 0], [Math.PI / 2, 0, -0.6]);
+      const fm = glowM('#ff9d4d', '#ff8a2e'), fl = new T.Group(); fl.position.y = 0.08; g.add(fl);
+      add(fl, cone(0.1, 0.28, 5), fm, [0, 0.14, 0]).castShadow = false;
+      add(fl, cone(0.055, 0.17, 5), basicM('#ffe08a'), [0.01, 0.1, 0.02]).castShadow = false;
+      const s = glow(g, '#ff9a3c', 1.5, 0, 0.25, 0), p = pool(g, '#ff9a3c', 1.2);
+      return (night, t, dt, e) => {
+        const f = 1 + 0.12 * Math.sin(t * 11 + e.ph) + 0.08 * Math.sin(t * 17.3 + e.ph);
+        fl.scale.set(0.35 + 0.65 * night, (0.25 + 0.75 * night) * f, 0.35 + 0.65 * night);
+        fm.emissiveIntensity = 0.25 + night; s.material.opacity = night * 0.7 * f; p.material.opacity = night * 0.45 * f;
+      };
+  } },
+  { id: 'lantern', name: 'Lantern post', set: 'camp', rar: 2, night: 1, r: 0.3, sz: 0.85, build(g) {
+      add(g, cyl(0.03, 0.045, 0.72, 6), M(C.dark), [0, 0.36, 0]); add(g, box(0.22, 0.03, 0.03), M(C.dark), [0.09, 0.72, 0]);
+      const lm = glowM('#f8e7b0', '#ffcf70'); add(g, box(0.12, 0.15, 0.12), lm, [0.18, 0.59, 0]);
+      add(g, cone(0.11, 0.07, 4), M(C.dark), [0.18, 0.7, 0], [0, Math.PI / 4, 0]);
+      const s = glow(g, '#ffd27a', 1.6, 0.18, 0.59, 0), p = pool(g, '#ffd27a', 1.5);
+      return night => { lm.emissiveIntensity = night * 1.2; s.material.opacity = night * 0.75; p.material.opacity = night * 0.4; };
+  } },
+  { id: 'teaTable', name: 'Tea table', set: 'camp', rar: 3, r: 0.52, sz: 0.55, build(g) {
+      add(g, cyl(0.27, 0.27, 0.04, 9), M('#ead4b2'), [0, 0.22, 0]); add(g, cyl(0.04, 0.07, 0.2, 6), M(C.wood), [0, 0.1, 0]);
+      add(g, ico(0.075, 1), M(C.coral), [0, 0.305, 0], null, [1, 0.85, 1]); add(g, cone(0.02, 0.09, 5), M(C.coral), [0.09, 0.31, 0], [0, 0, -1.1]); add(g, ico(0.02), M(C.cream), [0, 0.38, 0]);
+      add(g, cyl(0.032, 0.025, 0.04, 6), M(C.cream), [0.15, 0.26, 0.09]); add(g, cyl(0.032, 0.025, 0.04, 6), M(C.cream), [-0.13, 0.26, -0.1]);
+      add(g, cyl(0.085, 0.085, 0.13, 7), M(C.lilac), [0.43, 0.065, 0.05]); add(g, cyl(0.085, 0.085, 0.13, 7), M(C.lilac), [-0.42, 0.065, -0.08]);
+  } },
+  { id: 'mushrooms', name: 'Glowcaps', set: 'night', rar: 1, night: 1, r: 0.3, sz: 0.45, build(g) {
+      const cm = glowM('#b79ae6', '#6ff0d2');
+      [[0, 0, 0.22, 0.12], [0.16, 0.08, 0.13, 0.085], [-0.13, 0.1, 0.1, 0.07]].forEach(([x, z, h, r]) => {
+        add(g, cyl(0.025, 0.035, h, 5), M(C.cream), [x, h / 2, z]);
+        add(g, ico(r, 1), cm, [x, h + r * 0.15, z], null, [1, 0.62, 1]);
+      });
+      const s = glow(g, '#6ff0d2', 1.1, 0, 0.22, 0), p = pool(g, '#6ff0d2', 0.9);
+      return (night, t, dt, e) => { const b = 0.85 + 0.15 * Math.sin(t * 1.6 + e.ph); cm.emissiveIntensity = night * 0.9 * b; s.material.opacity = night * 0.55 * b; p.material.opacity = night * 0.32 * b; };
+  } },
+  { id: 'moonflower', name: 'Moonflower', set: 'night', rar: 2, night: 1, r: 0.28, sz: 0.6, build(g) {
+      add(g, cyl(0.018, 0.028, 0.32, 5), M(C.green), [0, 0.16, 0]);
+      add(g, ico(0.07), M(C.green), [0.08, 0.06, 0.02], null, [1.5, 0.3, 0.8]); add(g, ico(0.07), M(C.green), [-0.07, 0.08, -0.04], null, [1.4, 0.3, 0.8]);
+      const pm = glowM('#ebe5ff', '#c9b6ff'), piv = [];
+      for (let i = 0; i < 6; i++) { const p = new T.Group(); p.position.y = 0.32; p.rotation.order = 'YXZ'; p.rotation.y = i / 6 * TAU; g.add(p); piv.push(p); add(p, cone(0.05, 0.2, 4), pm, [0, 0.1, 0], null, [1, 1, 0.35]); }
+      add(g, ico(0.035), basicM('#fff0a8'), [0, 0.34, 0]);
+      const s = glow(g, '#c9b6ff', 1.2, 0, 0.36, 0);
+      return night => { piv.forEach(p => { p.rotation.x = 0.12 + night * 1.05; }); pm.emissiveIntensity = night * 0.8; s.material.opacity = night * 0.6; };
+  } },
+  { id: 'fireflyJar', name: 'Firefly jar', set: 'night', rar: 2, night: 1, r: 0.3, sz: 0.5, build(g) {
+      const jm = new T.MeshStandardMaterial({ color: col('#d5ecff'), transparent: true, opacity: 0.38, roughness: 0.2, flatShading: true });
+      add(g, cyl(0.1, 0.1, 0.2, 8), jm, [0, 0.1, 0]); add(g, cyl(0.075, 0.075, 0.035, 8), M(C.wood), [0, 0.215, 0]);
+      const flies = []; for (let i = 0; i < 6; i++) { const m = add(g, ico(0.02), basicM('#fff3a0'), [0, 0.2, 0]); m.castShadow = false; flies.push(m); }
+      const s = glow(g, '#fff0a0', 1.3, 0, 0.3, 0);
+      return (night, t, dt, e) => {
+        flies.forEach((m, i) => { const a = t * (0.5 + i * 0.13) + i * 1.9 + e.ph, r = night * (0.2 + 0.14 * Math.sin(t * 0.7 + i));
+          m.position.set(Math.cos(a) * r, 0.14 + night * (0.25 + 0.16 * Math.sin(t * 0.9 + i * 2.3)), Math.sin(a) * r); m.scale.setScalar(0.5 + night * 0.9); });
+        s.material.opacity = night * 0.5;
+      };
+  } },
+  { id: 'sleepingStar', name: 'Sleeping star', set: 'night', rar: 3, night: 1, r: 0.32, sz: 0.75, build(g) {
+      const sm = glowM('#ffe08a', '#ffd04a'), st = new T.Group(); g.add(st);
+      add(st, ico(0.1, 1), sm);
+      for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + Math.PI / 2; add(st, cone(0.075, 0.2, 4), sm, [Math.cos(a) * 0.15, Math.sin(a) * 0.15, 0], [0, 0, a - Math.PI / 2], [1, 1, 0.6]); }
+      add(st, ico(0.014), M(C.dark), [-0.035, 0.01, 0.095]); add(st, ico(0.014), M(C.dark), [0.035, 0.01, 0.095]);
+      const s = glow(g, '#ffd86a', 1.7, 0, 0.5, 0), p = pool(g, '#ffd86a', 1.3);
+      return (night, t, dt, e) => {
+        st.position.y = 0.1 + night * (0.42 + 0.05 * Math.sin(t * 1.4 + e.ph));
+        st.rotation.set(-1.25 * (1 - night), night * Math.sin(t * 0.5 + e.ph) * 0.5, 0.25 * (1 - night));
+        sm.emissiveIntensity = 0.12 + night * 0.9; s.position.y = st.position.y; s.material.opacity = night * 0.7; p.material.opacity = night * 0.35;
+      };
+  } },
+  { id: 'moonGate', name: 'Moon gate', set: 'night', rar: 4, night: 1, r: 0.6, sz: 1.1, build(g) {
+      add(g, box(0.62, 0.09, 0.24), M(C.stone2), [0, 0.045, 0]);
+      add(g, torus(0.42, 0.075, 6, 16), M(C.stone), [0, 0.52, 0]);
+      const dm = new T.MeshBasicMaterial({ color: col('#bcd3ff'), transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
+      const d = add(g, cyl(0.37, 0.37, 0.004, 18), dm, [0, 0.52, 0], [Math.PI / 2, 0, 0]); d.castShadow = d.receiveShadow = false;
+      const s = glow(g, '#bcd3ff', 2.2, 0, 0.52, 0), p = pool(g, '#bcd3ff', 1.5);
+      return (night, t, dt, e) => { const b = 0.8 + 0.2 * Math.sin(t * 1.1 + e.ph); dm.opacity = night * 0.55 * b; s.material.opacity = night * 0.6 * b; p.material.opacity = night * 0.3; };
+  } },
+  { id: 'lilyPads', name: 'Lily pads', set: 'wayfarer', rar: 1, water: 1, r: 0.36, sz: 0.4, build(g) {
+      [[0, 0, 0.16], [0.24, 0.1, 0.11], [-0.14, 0.22, 0.09]].forEach(([x, z, r]) => add(g, cyl(r, r, 0.016, 7), M(C.green), [x, 0.01, z]));
+      add(g, ico(0.05), M(C.pink), [0.02, 0.05, 0.03], null, [1, 0.7, 1]); add(g, ico(0.022), M(C.yellow), [0.02, 0.085, 0.03]);
+      return (night, t, dt, e) => { g.position.y = Math.sin(t * 1.2 + e.ph) * 0.006; };
+  } },
+  { id: 'paperBoat', name: 'Paper boat', set: 'wayfarer', rar: 2, water: 1, r: 0.34, sz: 0.5, build(g) {
+      const b = new T.Group(); g.add(b);
+      add(b, box(0.3, 0.09, 0.15), M(C.cream), [0, 0.04, 0]);
+      add(b, cone(0.075, 0.16, 4), M(C.cream), [0.22, 0.04, 0], [0, 0, -Math.PI / 2], [1, 1, 0.75]); add(b, cone(0.075, 0.16, 4), M(C.cream), [-0.22, 0.04, 0], [0, 0, Math.PI / 2], [1, 1, 0.75]);
+      add(b, box(0.31, 0.025, 0.155), M(C.coral), [0, 0.085, 0]);
+      add(b, cone(0.12, 0.26, 4), M(C.white), [0, 0.23, 0], null, [1, 1, 0.12]);
+      return (night, t, dt, e) => { b.rotation.z = Math.sin(t * 1.3 + e.ph) * 0.09; b.rotation.x = Math.sin(t * 0.9 + e.ph) * 0.05; b.position.y = Math.sin(t * 1.3 + e.ph + 1) * 0.012; };
+  } },
+  { id: 'cairn', name: 'Cairn', set: 'wayfarer', rar: 1, r: 0.3, sz: 0.6, build(g) {
+      [[0.2, 0.1, C.stone2], [0.15, 0.27, C.stone], [0.11, 0.4, C.stone2], [0.07, 0.5, '#d6cdee']].forEach(([r, y, c], i) => add(g, ico(r), M(c), [i % 2 ? 0.015 : -0.01, y, 0], [i, i * 2.1, 0], [1, 0.62, 1]));
+  } },
+  { id: 'telescope', name: 'Telescope', set: 'wayfarer', rar: 3, r: 0.34, sz: 0.75, build(g) {
+      for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; add(g, cyl(0.016, 0.016, 0.5, 4), M(C.dark), [Math.cos(a) * 0.1, 0.23, Math.sin(a) * 0.1], [Math.sin(a) * 0.42, 0, -Math.cos(a) * 0.42]); }
+      const tube = new T.Group(); tube.position.set(0, 0.5, 0); tube.rotation.z = 0.7; g.add(tube);
+      add(tube, cyl(0.07, 0.05, 0.46, 8), M(C.brass), [0, 0.06, 0]); add(tube, cyl(0.075, 0.075, 0.05, 8), M(C.dark), [0, 0.29, 0]); add(tube, cyl(0.03, 0.03, 0.08, 6), M(C.dark), [0, -0.2, 0]);
+  } },
+  { id: 'lighthouse', name: 'Little lighthouse', set: 'wayfarer', rar: 4, night: 1, r: 0.42, sz: 1.3, build(g) {
+      add(g, cyl(0.21, 0.25, 0.12, 8), M(C.stone2), [0, 0.06, 0]); add(g, cyl(0.13, 0.185, 0.7, 8), M(C.cream), [0, 0.47, 0]);
+      add(g, cyl(0.168, 0.176, 0.1, 8), M(C.coral), [0, 0.3, 0]); add(g, cyl(0.148, 0.156, 0.1, 8), M(C.coral), [0, 0.58, 0]);
+      add(g, cyl(0.18, 0.18, 0.03, 8), M(C.dark), [0, 0.835, 0]);
+      const lm = glowM('#fff3c4', '#ffe08a'); add(g, cyl(0.09, 0.09, 0.14, 8), lm, [0, 0.92, 0]);
+      add(g, cone(0.14, 0.15, 8), M(C.coral), [0, 1.065, 0]);
+      const beams = new T.Group(); beams.position.y = 0.92; g.add(beams);
+      const bg = G('beam', () => { const c = new T.ConeGeometry(0.42, 3.2, 14, 1, true); c.translate(0, -1.6, 0); c.rotateZ(Math.PI / 2); return c; });
+      const bm = new T.MeshBasicMaterial({ color: col('#ffe9a8'), transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
+      const b1 = new T.Mesh(bg, bm), b2 = new T.Mesh(bg, bm); b2.rotation.y = Math.PI; beams.add(b1, b2);
+      const s = glow(g, '#ffe08a', 1.8, 0, 0.92, 0);
+      return (night, t, dt, e) => { beams.rotation.y = t * 0.7 + e.ph; bm.opacity = night * 0.16; lm.emissiveIntensity = 0.1 + night * 1.2; s.material.opacity = night * 0.75; };
+  } }
+];
+const DEF = {}; ITEMS.forEach(d => { DEF[d.id] = d; });
+const CAPSULE_DEF = { r: 0.3 };
+
+function buildCapsule(g) {
+  add(g, ico(0.2, 1), M(C.cream), [0, 0.2, 0], null, [1, 1.08, 1]);
+  add(g, torus(0.2, 0.032, 5, 14), M(C.gold), [0, 0.2, 0], [Math.PI / 2, 0, 0]);
+  add(g, cyl(0.012, 0.012, 0.1, 4), M(C.dark), [0, 0.44, 0]);
+  add(g, ico(0.045), basicM('#ffe08a'), [0, 0.5, 0]);
+  const s = glow(g, '#ffd98a', 1.5, 0, 0.3, 0);
+  const tg = G('trail', () => { const c = new T.ConeGeometry(0.16, 2.6, 8, 1, true); c.translate(0, 1.3, 0); return c; });
+  const trail = new T.Mesh(tg, new T.MeshBasicMaterial({ color: col('#ffe2a0'), transparent: true, opacity: 0.4, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+  trail.position.y = 0.3; g.add(trail);
+  return (night, t, dt, e) => {
+    s.material.opacity = 0.4 + 0.2 * Math.sin(t * 3 + e.ph);
+    trail.visible = e.fallH > 0.05;
+    g.rotation.z = e.fallH > 0 ? 0 : Math.sin(t * 2.2 + e.ph) * 0.07;
+  };
+}
+
+/* ============ game state ============ */
+let S = null, t = 0, phase = 0, muted = false;
+const ents = [], pickables = [], visitors = [], motes = [], parts = [];
+const sunLocal = new V3();
+const tmpQ = new T.Quaternion(), tmpQ2 = new T.Quaternion(), tmpV = new V3(), tmpV2 = new V3();
+const r4 = x => Math.round(x * 1e4) / 1e4;
+
+function randNear(c, spread) {
+  const ax = tmpV.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).cross(c);
+  if (ax.lengthSq() < 1e-6) ax.set(1, 0, 0).cross(c);
+  return c.clone().applyAxisAngle(ax.normalize(), spread * Math.sqrt(rand())).normalize();
+}
+const isClear = (d, pr) => ents.every(e => e.dir.angleTo(d) * R > e.pr + pr + 0.08);
+function findSpot(center, spread, wantWater, pr) {
+  for (let i = 0; i < 400; i++) {
+    const d = randNear(center, spread + i * 0.012);
+    if ((wantWater ? isWater(d) : isLand(d)) && (pr == null || i > 300 || isClear(d, pr))) return d;
+  }
+  return center.clone();
+}
+const facing = () => new V3(0, 0.12, 1).normalize().applyQuaternion(tmpQ.copy(system.quaternion).invert());
+
+const proxyMat = new T.MeshBasicMaterial({ visible: false });
+function makeEntity(rec) {
+  const item = rec.k === 'item', def = item ? DEF[rec.id] : CAPSULE_DEF;
+  const e = { k: rec.k, id: rec.id, def: DEF[rec.id], dir: new V3(rec.d[0], rec.d[1], rec.d[2]).normalize(), yaw: rec.y || 0,
+    root: new T.Group(), lift: 0, fallH: 0, fall: null, pop: 1, squash: 0, ph: rand() * 10, night: 0 };
+  const g = new T.Group(); e.root.add(g);
+  if (item) { g.scale.setScalar(ITEM_SCALE); e.upd = e.def.build(g) || null; e.pr = def.r * ITEM_SCALE; }
+  else { g.scale.setScalar(1.35); e.upd = buildCapsule(g); e.pr = 0.46; }
+  const proxy = new T.Mesh(ico(1, 1), proxyMat); proxy.scale.setScalar(e.pr); proxy.position.y = e.pr * 0.85; proxy.userData.e = e;
+  e.root.add(proxy); e.proxy = proxy; pickables.push(proxy);
+  planet.add(e.root); ents.push(e); place(e);
+  return e;
+}
+function place(e) {
+  const floats = e.k === 'item' && e.def.water;
+  const gr = floats ? R + 0.012 : groundR(e.dir) - 0.02;
+  e.root.position.copy(e.dir).multiplyScalar(gr + e.lift + e.fallH);
+  e.root.quaternion.setFromUnitVectors(Y, e.dir).multiply(tmpQ2.setFromAxisAngle(Y, e.yaw));
+}
+function removeEntity(e) {
+  if (sel === e) select(null);
+  planet.remove(e.root);
+  ents.splice(ents.indexOf(e), 1); pickables.splice(pickables.indexOf(e.proxy), 1);
+}
+const items = () => ents.filter(e => e.k === 'item');
+const capsuleCost = () => 10 + Math.min(30, S.drops);
+const visitorCap = () => clamp(1 + Math.floor(items().length / 3), 1, 5);
+
+function serialize() {
+  return { v: 1, seed: S.seed, dust: S.dust, drops: S.drops, stash: S.stash, found: S.found, sets: S.sets, phase: r4(phase % TAU), muted, t: Date.now(),
+    loose: motes.reduce((a, m) => a + m.val, 0),
+    ents: ents.map(e => ({ k: e.k, id: e.id, d: [r4(e.dir.x), r4(e.dir.y), r4(e.dir.z)], y: r4(e.yaw) })) };
+}
+let saveTimer = 0;
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(serialize())); } catch (e) {} }
+function loadSaved() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
+
+function clearWorld() {
+  select(null);
+  while (ents.length) removeEntity(ents[0]);
+  visitors.splice(0).forEach(v => planet.remove(v.root));
+  motes.splice(0).forEach(m => planet.remove(m.g));
+  parts.splice(0).forEach(p => planet.remove(p.m));
+}
+function startWorld(data) {
+  clearWorld();
+  const fresh = !data;
+  S = fresh ? { seed: (rand() * 1e9) | 0, dust: 24, drops: 0, stash: {}, found: {}, sets: [] }
+            : { seed: data.seed, dust: data.dust + (data.loose || 0), drops: data.drops || 0, stash: data.stash || {}, found: data.found || {}, sets: data.sets || [] };
+  makeElev(S.seed); buildTerrain();
+  let home;
+  if (fresh) {
+    // face the most land-rich side
+    let best = -1;
+    for (let i = 0; i < 160; i++) {
+      const d = new V3(rand() - 0.5, (rand() - 0.5) * 0.8, rand() - 0.5).normalize(); let sc = 0;
+      for (let j = 0; j < 14; j++) if (isLand(randNear(d, 0.55))) sc++;
+      if (isLand(d)) sc += 2;
+      if (sc > best) { best = sc; home = d; }
+    }
+    const spots = [];
+    const spot = water => { for (let i = 0; i < 200; i++) { const d = findSpot(home, 0.5 + i * 0.004, water); if (spots.every(s => s.angleTo(d) > 0.27)) { spots.push(d); return d; } } return findSpot(home, 0.6, water); };
+    ['roundTree', 'pine', 'lantern', 'cairn', 'logBench'].forEach(id => {
+      const d = spot(false); makeEntity({ k: 'item', id, d: d.toArray(), y: rand() * TAU }); S.found[id] = 1;
+    });
+    makeEntity({ k: 'capsule', id: 'mushrooms', d: spot(false).toArray(), y: 0 });
+  } else {
+    (data.ents || []).forEach(r => { if (DEF[r.id]) makeEntity(r); });
+    home = new V3(); items().forEach(e => home.add(e.dir));
+    if (home.lengthSq() < 0.01) home.set(0, 0, 1); home.normalize();
+  }
+  faceHome(home);
+  if (fresh || data.phase == null) {
+    // start with the day side on the left and the night line in view
+    const want = new V3(-0.7, 0.33, 0.58).normalize(); let bestDot = -2;
+    for (let i = 0; i < 90; i++) { const p = i / 90 * TAU; const d = tmpV.copy(SUN0).applyAxisAngle(Y, p).applyQuaternion(system.quaternion).dot(want); if (d > bestDot) { bestDot = d; phase = p; } }
+  } else phase = data.phase;
+  // someone is already visiting
+  spawnVisitor(true);
+  spawnTimer = 5;
+  if (!fresh && data.t) grantAway((Date.now() - data.t) / 1000, data.loose || 0);
+  shownDust = S.dust; refreshHUD(); save();
+}
+function faceHome(home) {
+  // bring home to the front, then twist so the planet's axis points up the screen
+  const front = new V3(0, 0.12, 1).normalize();
+  system.quaternion.setFromUnitVectors(home, front);
+  const up = new V3(0, 1, 0).applyQuaternion(system.quaternion); up.addScaledVector(front, -up.dot(front));
+  if (up.lengthSq() > 1e-3) {
+    up.normalize(); const ref = new V3(0, 1, 0).addScaledVector(front, -front.y).normalize();
+    let ang = Math.acos(clamp(up.dot(ref), -1, 1)); if (tmpV.copy(up).cross(ref).dot(front) < 0) ang = -ang;
+    system.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(front, ang));
+  }
+}
+function grantAway(seconds, loose) {
+  let gain = loose;
+  if (seconds > 90) gain += Math.floor(Math.min(seconds, 6 * 3600) * 0.006 * visitorCap());
+  if (seconds > 90 && gain > 0) {
+    if (gain > loose) S.dust += gain - loose;
+    toast(`<span class="label">While you were away</span><em>Travelers left ${gain} stardust</em>`, 'gold', 5200);
+  }
+}
+
+/* ============ visitors ============ */
+const SPECIES = [{ c: '#f7b79b', w: 55, mult: 1 }, { c: '#c7b5f2', w: 32, mult: 2 }, { c: '#ffe08f', w: 13, mult: 3 }];
+let spawnTimer = 4;
+const fluffMat = new T.MeshStandardMaterial({ color: col('#ffffff'), transparent: true, opacity: 0.3, roughness: 1, flatShading: true, depthWrite: false });
+function buildVisitor(sp) {
+  const root = new T.Group(), g = new T.Group(); g.scale.setScalar(1.7); root.add(g);
+  add(g, ico(0.13, 1), M(sp.c), [0, 0.15, 0], null, [1, 1.15, 1]);
+  add(g, ico(0.07, 1), M(C.cream), [0, 0.12, 0.085], null, [1, 1, 0.6]);
+  add(g, ico(0.02), M('#3a2d5c'), [-0.05, 0.2, 0.115]); add(g, ico(0.02), M('#3a2d5c'), [0.05, 0.2, 0.115]);
+  add(g, ico(0.035), M(sp.c), [-0.06, 0.02, 0.03]); add(g, ico(0.035), M(sp.c), [0.06, 0.02, 0.03]);
+  add(g, cyl(0.008, 0.008, 0.1, 4), M('#3a2d5c'), [0, 0.34, 0]); add(g, ico(0.028), basicM('#ffe08a'), [0, 0.4, 0]);
+  const puff = new T.Group(); puff.position.y = 0.4; g.add(puff);
+  add(puff, cyl(0.006, 0.006, 0.42, 4), M(C.cream), [0, 0.21, 0]);
+  add(puff, ico(0.2, 1), fluffMat, [0, 0.46, 0]).castShadow = false;
+  for (let i = 0; i < 11; i++) {
+    const p = new T.Group(); p.position.y = 0.46; p.rotation.order = 'YXZ'; p.rotation.y = i * 2.4; p.rotation.x = 0.25 + (i % 4) * 0.43; puff.add(p);
+    add(p, cyl(0.004, 0.004, 0.15, 3), M(C.white), [0, 0.075, 0]).castShadow = false; add(p, ico(0.022), M(C.white), [0, 0.16, 0]).castShadow = false;
+  }
+  return { root, g, puff };
+}
+function spawnVisitor(onGround) {
+  const its = items();
+  const near = its.length ? pickOne(its).dir : facing();
+  const dir = findSpot(near, 0.35, false);
+  let roll = rand() * 100, sp = SPECIES[0];
+  for (const s of SPECIES) { if (roll < s.w) { sp = s; break; } roll -= s.w; }
+  const v = Object.assign(buildVisitor(sp), { sp, dir, fwd: new V3(1, 0, 0), state: onGround ? 'idle' : 'fall', st: 0, wait: 1, life: rr(48, 70), h: 0, target: null, admire: null, last: null, dropped: false, ph: rand() * 10 });
+  v.puff.scale.setScalar(onGround ? 0.001 : 1);
+  planet.add(v.root); visitors.push(v);
+}
+function pathReach(from, to, goal) {
+  const axis = tmpV2.copy(from).cross(to);
+  if (axis.lengthSq() < 1e-8) return { end: from.clone(), reach: 0 };
+  axis.normalize(); const ax = axis.clone();
+  const steps = Math.max(1, Math.ceil(goal / 0.035)); let reach = 0;
+  for (let i = 1; i <= steps; i++) { const a = goal * i / steps; if (!isLand(from.clone().applyAxisAngle(ax, a))) break; reach = a; }
+  return { end: from.clone().applyAxisAngle(ax, reach).normalize(), reach };
+}
+function chooseTarget(v) {
+  const near = items().filter(e => e !== v.last && e.dir.angleTo(v.dir) < 1.05);
+  if (near.length && rand() < 0.8) {
+    const it = pickOne(near), ang = v.dir.angleTo(it.dir), goal = Math.max(0, ang - (it.pr + 0.32) / R);
+    const { end, reach } = pathReach(v.dir, it.dir, goal);
+    if (end.angleTo(it.dir) * R < 1.7) { v.target = end; v.admire = it; v.state = reach > 0.005 ? 'walk' : 'admire'; v.st = 0; v.dropped = false; return; }
+    if (reach > 0.05) { v.target = end; v.admire = null; v.state = 'walk'; v.st = 0; return; }
+  }
+  for (let i = 0; i < 8; i++) {
+    const p = randNear(v.dir, 0.5), ang = v.dir.angleTo(p), { end, reach } = pathReach(v.dir, p, ang);
+    if (reach > 0.08) { v.target = end; v.admire = null; v.state = 'walk'; v.st = 0; return; }
+  }
+  v.state = 'idle'; v.st = 0; v.wait = 1.5;
+}
+const mBasis = new T.Matrix4(), bx = new V3();
+function updateVisitor(v, dt) {
+  v.st += dt; let h = 0, rock = 0, puffTo = 0.001;
+  if (v.state === 'fall') {
+    const k = Math.min(1, v.st / 5.5); h = (1 - eOutCubic(k)) * 7.5; rock = Math.sin(t * 1.6 + v.ph) * 0.22 * (1 - k); puffTo = 1;
+    if (k >= 1) { v.state = 'idle'; v.st = 0; v.wait = rr(0.8, 1.6); burst(v.dir, 4, C.cream, 0.5, 0.05); }
+  } else if (v.state === 'idle') {
+    if (v.st > v.wait) { if (v.life <= 0) { v.state = 'leave'; v.st = 0; } else chooseTarget(v); }
+  } else if (v.state === 'walk') {
+    const left = v.dir.angleTo(v.target);
+    if (left < 0.004) { v.st = 0; v.dropped = false; if (v.admire) v.state = 'admire'; else { v.state = 'idle'; v.wait = rr(0.6, 2); } }
+    else {
+      const ax = tmpV.copy(v.dir).cross(v.target).normalize();
+      v.dir.applyAxisAngle(ax, Math.min(left, 0.44 * dt / R)).normalize();
+      v.fwd.copy(ax).cross(v.dir);
+      h = Math.abs(Math.sin(v.st * 7)) * 0.07;
+    }
+  } else if (v.state === 'admire') {
+    const it = v.admire;
+    if (!it || ents.indexOf(it) < 0) { v.state = 'idle'; v.st = 0; v.wait = 0.5; }
+    else {
+      v.fwd.copy(it.dir).addScaledVector(v.dir, -it.dir.dot(v.dir));
+      h = Math.max(0, Math.sin(v.st * 5)) * 0.05 * (v.st < 1.9 ? 1 : 0);
+      if (v.st > 1.7 && !v.dropped) {
+        v.dropped = true;
+        const val = RAR[it.def.rar].val * (it.def.night && it.night > 0.5 ? 2 : 1) * v.sp.mult;
+        spawnMote(findSpot(v.dir, 0.07, false), val);
+        burst(v.dir, 3, C.gold, 0.7, 0.3);
+      }
+      if (v.st > 3.2) { v.last = it; v.state = 'idle'; v.st = 0; v.wait = rr(0.4, 1.2); }
+    }
+  } else if (v.state === 'leave') {
+    const k = Math.min(1, v.st / 6.5); h = k * k * 9; rock = Math.sin(t * 1.6 + v.ph) * 0.2 * k; puffTo = 1;
+    if (k >= 1) { planet.remove(v.root); visitors.splice(visitors.indexOf(v), 1); return; }
+  }
+  if (v.state !== 'fall' && v.state !== 'leave') v.life -= dt;
+  v.puff.scale.setScalar(v.puff.scale.x + (puffTo - v.puff.scale.x) * Math.min(1, dt * 5));
+  v.fwd.addScaledVector(v.dir, -v.fwd.dot(v.dir));
+  if (v.fwd.lengthSq() < 1e-6) v.fwd.set(0.3, 0.2, 0.9).cross(v.dir);
+  v.fwd.normalize(); bx.copy(v.dir).cross(v.fwd);
+  mBasis.makeBasis(bx, v.dir, v.fwd);
+  v.root.quaternion.setFromRotationMatrix(mBasis);
+  if (rock) v.root.quaternion.multiply(tmpQ.setFromAxisAngle(XW, rock));
+  v.root.position.copy(v.dir).multiplyScalar(groundR(v.dir) - 0.01 + h);
+}
+
+/* ============ stardust motes, particles ============ */
+const moteGeo = new T.OctahedronGeometry(0.075, 0);
+function spawnMote(dir, val) {
+  const g = new T.Group(), m = new T.Mesh(moteGeo, basicM('#ffe9a8')); m.scale.set(0.7, 1.5, 0.7); g.add(m);
+  const m2 = new T.Mesh(moteGeo, basicM('#ffe9a8')); m2.scale.set(1.5, 0.7, 0.7); g.add(m2);
+  const s = glow(g, '#ffd98a', 0.9, 0, 0, 0); s.material.opacity = 0.7;
+  planet.add(g);
+  motes.push({ g, dir: dir.clone(), val, born: t, gr: groundR(dir), size: 0.85 + Math.min(val, 6) * 0.1 });
+  if (motes.length > 60) collectMote(motes[0], false);
+}
+const wp = new V3();
+function screenOf(obj) {
+  obj.getWorldPosition(wp); const vis = wp.z > R * R / camera.position.z + 0.2;
+  wp.project(camera); const r = canvas.getBoundingClientRect();
+  return { x: (wp.x * 0.5 + 0.5) * r.width + r.left, y: (-wp.y * 0.5 + 0.5) * r.height + r.top, vis };
+}
+function collectMote(m, sound) {
+  const i = motes.indexOf(m); if (i < 0) return;
+  motes.splice(i, 1);
+  const sp = screenOf(m.g); planet.remove(m.g);
+  S.dust += m.val; refreshHUD();
+  if (sp.vis) flyStar(sp.x, sp.y);
+  if (sound !== false) chime();
+}
+function sweep(x, y, rad) {
+  for (let i = motes.length - 1; i >= 0; i--) {
+    const m = motes[i]; if (t - m.born < 0.5) continue;
+    const sp = screenOf(m.g);
+    if (sp.vis && Math.hypot(sp.x - x, sp.y - y) < rad) collectMote(m);
+  }
+}
+function flyStar(x, y) {
+  if (reduce) { bumpDust(); return; }
+  const to = $('#dust svg').getBoundingClientRect(), el = document.createElement('div');
+  el.className = 'fly'; el.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z"/></svg>';
+  document.body.appendChild(el);
+  const tx = to.left + to.width / 2, ty = to.top + to.height / 2, mx = (x + tx) / 2, my = Math.min(y, ty) - 60;
+  const a = el.animate([{ transform: `translate(${x}px,${y}px) scale(1.3)` }, { transform: `translate(${mx}px,${my}px) scale(1)`, offset: 0.55 }, { transform: `translate(${tx}px,${ty}px) scale(.5)` }], { duration: 650, easing: 'ease-in-out' });
+  a.onfinish = () => { el.remove(); bumpDust(); };
+}
+function bumpDust() { const d = $('#dust'); d.classList.remove('bump'); void d.offsetWidth; d.classList.add('bump'); }
+
+const partGeo = new T.IcosahedronGeometry(0.04, 0);
+function burst(dir, n, hex, speed, up) {
+  const base = groundR(dir) + 0.15;
+  for (let i = 0; i < n; i++) {
+    const m = new T.Mesh(partGeo, basicM(hex)); m.position.copy(dir).multiplyScalar(base);
+    const vel = new V3(rand() - 0.5, rand() - 0.5, rand() - 0.5).cross(dir).normalize().multiplyScalar(speed * rr(0.5, 1.2)).addScaledVector(dir, speed * up * rr(0.6, 1.4));
+    planet.add(m); parts.push({ m, vel, life: 0, max: rr(0.6, 1.1) });
+  }
+}
+
+/* ============ sound ============ */
+let ac = null, master = null;
+function ensureAudio() {
+  if (muted) return;
+  try {
+    if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); }
+    if (ac.state === 'suspended') ac.resume();
+  } catch (e) { ac = null; }
+}
+function tone(freq, dur, vol, delay, type) {
+  if (!ac || muted) return;
+  try {
+    const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.05);
+  } catch (e) {}
+}
+const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+let lastChime = 0;
+function chime() { const now = performance.now(); if (now - lastChime < 60) return; lastChime = now; const f = pickOne(PENTA); tone(f, 0.9, 0.09); tone(f * 2, 0.5, 0.025); }
+function thud() { tone(140, 0.25, 0.14, 0, 'triangle'); }
+function fanfare(rar) { [0, 2, 4, 5].slice(0, 2 + Math.min(2, rar - 1)).forEach((n, i) => tone(PENTA[n] * (rar > 2 ? 1 : 0.5), 1.1, 0.08, i * 0.1)); if (rar >= 3) tone(PENTA[5] * 2, 1.4, 0.04, 0.45); }
+function soft() { tone(392, 0.25, 0.05); }
+
+/* ============ HUD ============ */
+let shownDust = 0;
+function refreshHUD() {
+  if (!S) return;
+  const cost = capsuleCost();
+  $('#costN').textContent = cost;
+  $('#bCall').classList.toggle('short', S.dust < cost);
+  $('#satN').textContent = Object.values(S.stash).reduce((a, b) => a + b, 0);
+  $('#almN').textContent = `${ITEMS.filter(d => S.found[d.id]).length}/${ITEMS.length}`;
+}
+function toast(html, cls, ms) {
+  const el = document.createElement('div'); el.className = 'toast ' + (cls || ''); el.innerHTML = html;
+  const box = $('#toasts'); box.appendChild(el);
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 420); }, ms || 3400);
+}
+let hintTimer = 0, userSpun = false;
+function refreshHint() {
+  let h;
+  if (mode === 'move') h = 'Drag it where you like. Carry it to the edge to turn the planet.';
+  else if (ents.some(e => e.k === 'capsule' && e.fall == null)) h = 'A capsule has landed. Tap it to see what is inside.';
+  else if (motes.length > 2) h = 'Travelers leave stardust by things they like. Sweep over it to gather it.';
+  else if (sel) h = 'Drag it to move it, or turn, store or sell it below.';
+  else if (!userSpun) h = 'Drag to spin your planet.';
+  else if (S.dust >= capsuleCost()) h = 'You have enough stardust to call a capsule.';
+  else h = 'Night things wake on the dark side, and travelers pay double to see them.';
+  const el = $('#hint'); if (el.textContent !== h) el.textContent = h;
+}
+
+/* ============ selection and actions ============ */
+let sel = null;
+const ring = new T.Mesh(new T.TorusGeometry(1, 0.035, 4, 36), new T.MeshBasicMaterial({ color: col('#ffd98a'), transparent: true, opacity: 0.9, depthWrite: false }));
+ring.rotation.x = Math.PI / 2; ring.position.y = 0.06;
+function select(e) {
+  if (sel && ring.parent) ring.parent.remove(ring);
+  sel = e;
+  $('#selbar').hidden = !e;
+  if (!e) return;
+  e.root.add(ring); ring.scale.setScalar(e.pr * 1.15);
+  const d = e.def;
+  $('#selName').textContent = d.name;
+  $('#selMeta').textContent = `${RAR[d.rar].name} · ${SETS.find(s => s.id === d.set).name}${d.water ? ' · floats' : ''}`;
+  $('#selVal').textContent = RAR[d.rar].sell;
+}
+$('#bTurn').onclick = () => { if (!sel) return; sel.yaw = (sel.yaw + Math.PI / 4) % TAU; sel.squash = 0.4; place(sel); soft(); save(); };
+$('#bStore').onclick = () => {
+  if (!sel) return; const e = sel; S.stash[e.id] = (S.stash[e.id] || 0) + 1;
+  burst(e.dir, 5, C.cream, 0.8, 0.5); removeEntity(e); soft(); refreshHUD(); save();
+  toast(`<span class="label">Stored in your satchel</span><em>${e.def.name}</em>`);
+};
+$('#bSell').onclick = () => {
+  if (!sel) return; const e = sel, v = RAR[e.def.rar].sell;
+  burst(e.dir, 8, C.gold, 1.1, 0.6); const sp = screenOf(e.root); removeEntity(e);
+  S.dust += v; if (sp.vis) flyStar(sp.x, sp.y); chime(); refreshHUD(); save();
+};
+
+function rollItem() {
+  let roll = rand() * 100, rar = 1;
+  for (const k of [1, 2, 3, 4]) { if (roll < RAR[k].w) { rar = k; break; } roll -= RAR[k].w; }
+  return pickOne(ITEMS.filter(d => d.rar === rar));
+}
+$('#bCall').onclick = () => {
+  ensureAudio();
+  const cost = capsuleCost(), btn = $('#bCall');
+  const nudge = msg => { btn.classList.remove('nudge'); void btn.offsetWidth; btn.classList.add('nudge'); toast(`<em>${msg}</em>`, '', 2600); };
+  if (S.dust < cost) return nudge(`${cost - S.dust} more stardust to go`);
+  if (ents.filter(e => e.k === 'capsule').length >= 6) return nudge('Open the capsules you have first');
+  S.dust -= cost; S.drops++;
+  const def = rollItem(), d = findSpot(facing(), 0.42, !!def.water, 0.46);
+  const e = makeEntity({ k: 'capsule', id: def.id, d: d.toArray(), y: 0 });
+  e.fall = 0; e.fallH = 11; place(e);
+  tone(880, 0.5, 0.05); tone(660, 0.6, 0.04, 0.12);
+  refreshHUD(); save();
+};
+function openCapsule(c) {
+  const def = c.def, dir = c.dir.clone();
+  burst(dir, 12, C.gold, 1.5, 0.8); burst(dir, 6, C.cream, 1, 0.6);
+  removeEntity(c);
+  const e = makeEntity({ k: 'item', id: def.id, d: dir.toArray(), y: rand() * TAU }); e.pop = 0;
+  const first = !S.found[def.id]; S.found[def.id] = (S.found[def.id] || 0) + 1;
+  fanfare(def.rar);
+  toast(`<span class="label">${first ? 'New find · ' : ''}${RAR[def.rar].name}</span><em>${def.name}</em>`, 'r' + def.rar, 3800);
+  const set = SETS.find(s => s.id === def.set);
+  if (first && !S.sets.includes(set.id) && ITEMS.filter(d => d.set === set.id).every(d => S.found[d.id])) {
+    S.sets.push(set.id); S.dust += SET_REWARD;
+    setTimeout(() => { toast(`<span class="label">Set complete · ${SET_REWARD} stardust</span><em>${set.name}</em>`, 'gold', 5200); fanfare(4); }, 900);
+  }
+  select(e); refreshHUD(); save();
+}
+function placeFromStash(id) {
+  if (!S.stash[id]) return;
+  const def = DEF[id], d = findSpot(facing(), 0.12, !!def.water, def.r * ITEM_SCALE);
+  if (--S.stash[id] <= 0) delete S.stash[id];
+  const e = makeEntity({ k: 'item', id, d: d.toArray(), y: rand() * TAU }); e.pop = 0;
+  closePanel(); select(e); soft(); refreshHUD(); save();
+}
+
+/* ============ panels ============ */
+let panelKind = null, opener = null;
+function openPanel(kind, from) {
+  panelKind = kind; opener = from || document.activeElement;
+  renderPanel(); $('#panel').hidden = false; $('#bClose').focus();
+}
+function closePanel() { if (!panelKind) return; panelKind = null; $('#panel').hidden = true; if (opener && opener.focus) opener.focus(); }
+const pips = r => `<i class="pip"></i>${RAR[r].name}`;
+function renderPanel() {
+  const body = $('#pBody');
+  if (panelKind === 'almanac') {
+    $('#pTitle').textContent = 'Almanac';
+    $('#pNote').textContent = `Everything capsules can bring. Finish a set for ${SET_REWARD} stardust.`;
+    body.innerHTML = SETS.map(set => {
+      const list = ITEMS.filter(d => d.set === set.id), got = list.filter(d => S.found[d.id]).length, done = got === list.length;
+      return `<section class="set${done ? ' done' : ''}"><div class="set-head"><div><h3>${set.name}</h3><small>${set.note}</small></div><span class="label">${done ? 'Complete' : got + ' of ' + list.length}</span></div>` +
+        list.map(d => S.found[d.id]
+          ? `<div class="entry r${d.rar}"><img src="${d.img}" alt=""><div><em>${d.name}</em><span class="label">${pips(d.rar)}${d.night ? ' · wakes at night' : ''}${d.water ? ' · floats' : ''}</span></div><span class="cnt">&times;${S.found[d.id]}</span></div>`
+          : `<div class="entry unk r${d.rar}"><span class="q">?</span><div><em>Not found yet</em><span class="label">${pips(d.rar)}</span></div><span></span></div>`).join('') + '</section>';
+    }).join('') + `<div class="p-foot" id="foot"><button class="btn small" id="bNew">Start a new planet</button></div>`;
+    $('#bNew').onclick = () => {
+      $('#foot').innerHTML = `<span>Erase this planet and everything on it?</span><button class="btn small" id="bErase">Erase it</button><button class="btn small" id="bKeep">Keep it</button>`;
+      $('#bKeep').onclick = renderPanel;
+      $('#bErase').onclick = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} closePanel(); startWorld(null); toast('<span class="label">A new planet</span><em>Fresh ground, same sky</em>'); };
+      $('#bErase').focus();
+    };
+  } else {
+    $('#pTitle').textContent = 'Satchel';
+    $('#pNote').textContent = 'Things you have put away. Placing one sets it down in the middle of your view.';
+    const ids = Object.keys(S.stash);
+    body.innerHTML = ids.length ? '<section class="set">' + ids.map(id => { const d = DEF[id];
+      return `<div class="entry r${d.rar}"><img src="${d.img}" alt=""><div><em>${d.name}</em><span class="label">${pips(d.rar)} · &times;${S.stash[id]}</span></div><button class="btn small" data-place="${id}">Place</button></div>`; }).join('') + '</section>'
+      : '<p class="empty">Nothing stored. Tap something on the planet and choose Store to put it away for later.</p>';
+    body.querySelectorAll('[data-place]').forEach(b => { b.onclick = () => placeFromStash(b.dataset.place); });
+  }
+}
+$('#bAlmanac').onclick = e => panelKind === 'almanac' ? closePanel() : openPanel('almanac', e.currentTarget);
+$('#bSatchel').onclick = e => panelKind === 'satchel' ? closePanel() : openPanel('satchel', e.currentTarget);
+$('#bClose').onclick = closePanel;
+$('#bSound').onclick = () => { muted = !muted; $('#bSound').setAttribute('aria-pressed', String(!muted)); if (!muted) { ensureAudio(); soft(); } save(); };
+
+/* ============ camera and pointer ============ */
+let zoom = 1, planetPx = 200, centerPx = { x: 0, y: 0 };
+function resize() {
+  const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  const half = T.MathUtils.degToRad(camera.fov / 2), halfW = Math.atan(Math.tan(half) * camera.aspect);
+  const fill = w < 640 ? 0.8 : 0.68;
+  const dist = R / Math.sin(Math.min(half * fill, halfW * 0.86)) * zoom;
+  camera.position.set(0, 0, dist);
+  camera.setViewOffset(w, h, 0, Math.round(h * 0.03), w, h);
+  camera.updateProjectionMatrix();
+  planetPx = R / Math.sqrt(dist * dist - R * R) * (h / 2) / Math.tan(half);
+  centerPx = { x: w / 2, y: h / 2 - Math.round(h * 0.03) };
+}
+addEventListener('resize', resize);
+
+const ray = new T.Raycaster(), ndc = new T.Vector2();
+function setRay(x, y) { const r = canvas.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); }
+function sphereHit(rad) { const o = ray.ray.origin, d = ray.ray.direction, b = o.dot(d), c = o.dot(o) - rad * rad, disc = b * b - c; if (disc < 0) return -1; return -b - Math.sqrt(disc); }
+function pointerDir(x, y, rad) {
+  setRay(x, y); const s = sphereHit(rad); if (s < 0) return null;
+  return ray.ray.origin.clone().addScaledVector(ray.ray.direction, s).applyQuaternion(tmpQ.copy(system.quaternion).invert()).normalize();
+}
+function pick(x, y) {
+  setRay(x, y); const hits = ray.intersectObjects(pickables, false); if (!hits.length) return null;
+  const s = sphereHit(R), seen = hits.filter(h => s < 0 || h.distance < s + 0.4).map(h => h.object.userData.e);
+  return seen.find(e => e.k === 'capsule') || seen[0] || null;
+}
+const qa = new T.Quaternion(), qb = new T.Quaternion();
+function rotateBy(dx, dy) {
+  const k = 1 / planetPx;
+  system.quaternion.premultiply(qa.setFromAxisAngle(Y, dx * k)).premultiply(qb.setFromAxisAngle(XW, dy * k)).normalize();
+}
+const ptrs = new Map();
+let mode = null, downAt = 0, moved = 0, px = 0, py = 0, lastMoveAt = 0, pinch0 = 1, zoom0 = 1;
+const spinV = { x: 0, y: 0 };
+canvas.addEventListener('pointerdown', e => {
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); ensureAudio();
+  if (ptrs.size === 2) { const p = [...ptrs.values()]; pinch0 = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1; zoom0 = zoom; if (mode === 'move' && sel) { sel.lift = 0; place(sel); } mode = 'pinch'; return; }
+  if (ptrs.size > 2) return;
+  downAt = performance.now(); moved = 0; px = e.clientX; py = e.clientY; spinV.x = spinV.y = 0;
+  mode = sel && pick(px, py) === sel ? 'move' : 'spin';
+  canvas.classList.add('grabbing');
+  sweep(px, py, e.pointerType === 'touch' ? 46 : 32);
+});
+canvas.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId), touch = e.pointerType === 'touch';
+  if (!p) { sweep(e.clientX, e.clientY, 30); canvas.classList.toggle('point', !!pick(e.clientX, e.clientY)); return; }
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+  if (mode === 'pinch') { const a = [...ptrs.values()]; if (a.length > 1) { zoom = clamp(zoom0 * pinch0 / (Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1), 0.55, 1.5); resize(); } return; }
+  moved += Math.abs(dx) + Math.abs(dy); px = e.clientX; py = e.clientY; lastMoveAt = performance.now();
+  if (mode === 'spin') { rotateBy(dx, dy); spinV.x = spinV.x * 0.5 + dx * 0.5; spinV.y = spinV.y * 0.5 + dy * 0.5; if (moved > 30) userSpun = true; }
+  sweep(px, py, touch ? 46 : 32);
+});
+function endPointer(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId); canvas.classList.remove('grabbing'); ensureAudio();
+  if (mode === 'pinch') { if (ptrs.size === 0) mode = null; return; }
+  const tap = moved < 9 && performance.now() - downAt < 600 && e.type === 'pointerup';
+  if (mode === 'move' && sel) { sel.lift = 0; sel.squash = 0.5; place(sel); if (!tap) { thud(); save(); } }
+  if (mode === 'spin' && (performance.now() - lastMoveAt > 90 || reduce)) spinV.x = spinV.y = 0;
+  mode = null;
+  if (tap) onTap(e.clientX, e.clientY);
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoom = clamp(zoom * Math.exp(e.deltaY * 0.0012), 0.55, 1.5); resize(); }, { passive: false });
+canvas.addEventListener('keydown', e => {
+  const k = e.key, st = planetPx * 0.12;
+  if (k === 'ArrowLeft') rotateBy(-st, 0); else if (k === 'ArrowRight') rotateBy(st, 0); else if (k === 'ArrowUp') rotateBy(0, -st); else if (k === 'ArrowDown') rotateBy(0, st);
+  else if (k === '+' || k === '=') { zoom = clamp(zoom * 0.9, 0.55, 1.5); resize(); } else if (k === '-') { zoom = clamp(zoom / 0.9, 0.55, 1.5); resize(); }
+  else return;
+  userSpun = true; e.preventDefault();
+});
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (panelKind) closePanel(); else select(null); } });
+function onTap(x, y) {
+  const e = pick(x, y);
+  if (!e) { select(null); return; }
+  if (e.k === 'capsule') { if (e.fall == null) openCapsule(e); return; }
+  if (e !== sel) { select(e); e.squash = 0.35; soft(); }
+}
+
+/* ============ thumbnails for the almanac ============ */
+function makeThumbs() {
+  const ts = new T.Scene(); ts.add(new T.HemisphereLight(col('#ffffff'), col('#7a6fb8'), 0.8));
+  const dl = new T.DirectionalLight(col('#fff0d6'), 0.9); dl.position.set(2, 4, 3); ts.add(dl);
+  const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
+  renderer.setPixelRatio(1); renderer.setSize(144, 144, false);
+  for (const def of ITEMS) {
+    const g = new T.Group(), upd = def.build(g); if (upd) upd(def.night ? 1 : 0, 1.3, 0, { ph: 0, fallH: 0 });
+    ts.add(g);
+    const s = def.sz * 0.6 + 0.12; cam.left = -s; cam.right = s; cam.top = s; cam.bottom = -s;
+    cam.position.set(4, 3.4 + def.sz * 0.42, 6); cam.lookAt(0, def.sz * 0.42, 0); cam.updateProjectionMatrix();
+    renderer.render(ts, cam);
+    const c = document.createElement('canvas'); c.width = c.height = 144; c.getContext('2d').drawImage(renderer.domElement, 0, 0);
+    def.img = c.toDataURL(); ts.remove(g);
+  }
+}
+
+/* ============ the loop ============ */
+let last = 0, intro = reduce ? 1 : 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; t += dt;
+  if (!S) return;
+  phase += dt * TAU / DAY; sunPivot.rotation.y = phase;
+  sunLocal.copy(SUN0).applyAxisAngle(Y, phase);
+  sunWorld.copy(sunLocal).applyQuaternion(system.quaternion);
+
+  if (mode !== 'spin' && (Math.abs(spinV.x) > 0.02 || Math.abs(spinV.y) > 0.02)) { rotateBy(spinV.x * dt * 60, spinV.y * dt * 60); const f = Math.pow(0.93, dt * 60); spinV.x *= f; spinV.y *= f; }
+  if (mode === 'move' && sel) {
+    const dx = px - centerPx.x, dy = py - centerPx.y, d = Math.hypot(dx, dy) || 1, lim = planetPx * 0.7;
+    if (d > lim) { const f = Math.min(1, (d - lim) / (planetPx * 0.35)) * 190 * dt; rotateBy(-dx / d * f, -dy / d * f); }
+    const dir = pointerDir(px, py, R + 0.12);
+    if (dir && (sel.def.water ? isWater(dir) : elev(dir) > 0.012)) sel.dir.copy(dir);
+    sel.lift = 0.14; place(sel);
+  }
+  if (intro < 1) { intro = Math.min(1, intro + dt / 1.3); system.scale.setScalar(0.9 + 0.1 * eOutCubic(intro)); }
+
+  for (let i = ents.length - 1; i >= 0; i--) {
+    const e = ents[i];
+    e.night = smooth(0.1, -0.14, e.dir.dot(sunLocal));
+    if (e.fall != null) {
+      e.fall += dt / 1.5; const k = Math.min(1, e.fall); e.fallH = (1 - k * k) * 11;
+      if (k >= 1) { e.fall = null; e.fallH = 0; e.squash = 1; burst(e.dir, 8, C.cream, 1.1, 0.25); thud(); }
+      place(e);
+    }
+    if (e.pop < 1) e.pop = Math.min(1, e.pop + dt / 0.5);
+    if (e.squash > 0) e.squash = Math.max(0, e.squash - dt * 3);
+    const p = e.pop < 1 ? Math.max(0.001, eOutBack(e.pop)) : 1, q = Math.sin(e.squash * Math.PI * 2) * e.squash * 0.22;
+    e.root.scale.set(p * (1 + q * 0.6), p * (1 - q), p * (1 + q * 0.6));
+    if (e.upd) e.upd(e.night, t, dt, e);
+  }
+  if (sel) { ring.rotation.z = t * 0.6; ring.material.opacity = 0.65 + 0.25 * Math.sin(t * 3); }
+
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) { spawnTimer = rr(6, 13); if (visitors.length < visitorCap()) spawnVisitor(false); }
+  for (let i = visitors.length - 1; i >= 0; i--) updateVisitor(visitors[i], dt);
+
+  for (let i = motes.length - 1; i >= 0; i--) {
+    const m = motes[i], age = t - m.born;
+    if (age > 75) { collectMote(m, false); continue; }
+    m.g.position.copy(m.dir).multiplyScalar(m.gr + 0.22 + Math.sin(t * 2 + m.born) * 0.04);
+    m.g.quaternion.setFromUnitVectors(Y, m.dir).multiply(tmpQ2.setFromAxisAngle(Y, t * 1.6 + m.born));
+    m.g.scale.setScalar(m.size * (age < 0.4 ? eOutBack(age / 0.4) : 1));
+  }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.life += dt;
+    if (p.life >= p.max) { planet.remove(p.m); parts.splice(i, 1); continue; }
+    p.m.position.addScaledVector(p.vel, dt); p.vel.multiplyScalar(Math.pow(0.9, dt * 60)); p.m.scale.setScalar(1 - p.life / p.max);
+  }
+
+  if (shownDust !== S.dust) { const d = S.dust - shownDust; shownDust += Math.abs(d) < 1 ? d : Math.sign(d) * Math.max(1, Math.round(Math.abs(d) * 0.18)); $('#dustN').textContent = shownDust; }
+  hintTimer -= dt; if (hintTimer <= 0) { hintTimer = 0.5; refreshHint(); refreshHUD(); }
+  saveTimer -= dt; if (saveTimer <= 0) { saveTimer = 6; save(); }
+  renderer.render(scene, camera);
+}
+
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (!S) return;
+  if (document.hidden) { hiddenAt = Date.now(); save(); }
+  else if (hiddenAt) { grantAway((Date.now() - hiddenAt) / 1000, 0); hiddenAt = 0; refreshHUD(); }
+});
+addEventListener('pagehide', () => { if (S) save(); });
+
+/* ============ boot ============ */
+function start(data) {
+  makeThumbs(); resize();
+  const d = data && data.v === 1 ? data : loadSaved();
+  if (d && d.muted) { muted = true; $('#bSound').setAttribute('aria-pressed', 'false'); }
+  startWorld(d);
+  $('#dustN').textContent = S.dust;
+  requestAnimationFrame(frame);
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => serialize());
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+window.__pp = { get S() { return S; }, ents, visitors, motes, screenOf, openCapsule, spawnMote, select, system, set phase(p) { phase = p; }, get phase() { return phase; } };
+})();
+</script>
+</body>
+</html>
