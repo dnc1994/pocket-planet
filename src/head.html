@@ -50,6 +50,8 @@ body{
 .brand h1{font:400 clamp(1.7rem,3.2vw,2.3rem)/1 var(--display);margin:0;letter-spacing:.005em}
 .brand h1 em{color:var(--gold)}
 .brand p{margin:.55em 0 0;max-width:30ch;color:var(--ink-dim);font-size:.9rem;text-wrap:balance;min-height:2.6em}
+.repo-link{display:inline-block;margin-top:.3em;color:var(--ink-dim);font-size:.82rem;text-decoration:none;border-bottom:1px dashed currentColor}
+.repo-link:hover,.repo-link:focus-visible{color:var(--gold);border-bottom-style:solid}
 .tally{display:flex;align-items:center;gap:10px}
 .dust{display:flex;align-items:baseline;gap:.45em;padding-right:14px;border-right:1px solid var(--line)}
 .dust svg{width:18px;height:18px;align-self:center;fill:var(--gold);filter:drop-shadow(0 0 6px rgba(255,217,138,.7))}
@@ -227,6 +229,7 @@ body{
   <div class="brand">
     <h1>Pocket <em>Planet</em></h1>
     <p id="hint">Drag the ground to look around.</p>
+    <a class="repo-link" href="https://github.com/dnc1994/pocket-planet" target="_blank" rel="noopener">GitHub ↗</a>
   </div>
   <div class="tally">
     <div class="dust" id="dust" title="Stardust">
